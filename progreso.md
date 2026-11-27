@@ -1,3 +1,23 @@
+# Objetivo activo: UMU para juegos añadidos manualmente
+
+Implementar el alta manual de juegos Windows y su lanzamiento mediante UMU,
+con Proton seleccionable y varios perfiles reutilizables de prefijo. Los juegos
+importados de Steam, Faugus, Heroic y RecompLauncher mantienen sus lanzadores y
+datos actuales.
+
+## Tareas
+
+- [x] UMU-01 · Construir el comando `umu-run` sin shell e integrar lanzamiento de `.exe` y persistencia del juego manual. Prioridad: P1. Responsable: Codex. Criterio: usa Proton, perfil/prefijo, argumentos y cwd; los importados conservan su lanzador.
+- [x] UMU-02 · Definir y resolver varios perfiles de prefijo con nombre, ruta única y predeterminado. Prioridad: P1. Responsable: `prefix_profiles` + Codex. Criterio: acepta rutas nuevas que UMU creará, valida IDs/rutas y conserva ajustes existentes.
+- [x] UMU-03 · Detectar versiones Proton instaladas en bibliotecas Steam y Flatpak. Prioridad: P1. Responsable: `proton_discovery` + Codex. Criterio: enumera carpetas instaladas; no descarga ni instala herramientas.
+- [x] UMU-04 · Diseñar en FigCraft el alta/edición de juegos UMU y gestión de perfiles para escritorio 1280×720 y 1920×1080. Prioridad: P1. Responsable: `umu_ui_mockup`. Criterio: propuesta editable revisada visualmente y aprobada por el usuario.
+- [x] UMU-05 · Integrar formulario y ajustes Slint tras aprobar FigCraft. Prioridad: P1. Responsable: Codex. Depende de UMU-01–UMU-04 y aprobación de diseño. Criterio: alta/edición elige Proton y perfil de ubicación, indica una ruta WINEPREFIX independiente por juego y usa el explorador integrado; UI impide borrar perfiles en uso.
+- [x] UMU-06 · Actualizar instrucciones de uso/instalación y comprobar la compilación y el recorrido acordado. Prioridad: P1. Responsable: Codex. Depende de UMU-05. Criterio: falta de `umu-run` da mensaje útil y los lanzadores importados siguen intactos.
+
+## Estado
+
+Implementación integrada: alta manual de juegos Windows mediante `umu-run`, selección de Proton, carpeta base y ruta WINEPREFIX editable por juego, además de detección de Proton local. El selector de UMU es explícito; las altas `.sh`/AppImage siguen usando el lanzador local aunque haya un perfil predeterminado. Los juegos importados conservan su lanzador. La maqueta de FigCraft recibió aprobación. `cargo check --offline --locked --manifest-path rust/Cargo.toml` y `git diff --check` pasan. No se ejecutaron pruebas automatizadas.
+
 # Progreso: Grid en Slint
 
 ## Objetivo

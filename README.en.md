@@ -11,6 +11,27 @@ project.
 - Per-game backgrounds, covers and logos with presentation settings.
 - Session history, screensaver and a status bar with time, date and battery
   when the device exposes it.
+- Launch manually added Windows games with UMU Launcher, Proton and configurable
+  prefix profiles.
+
+### Windows games with UMU Launcher
+
+Manually added Windows games run through UMU Launcher's `umu-run`. Choose an
+installed Proton version or let UMU Launcher use its default Proton
+(by leaving `PROTONPATH` unset). You can create multiple named prefix
+profiles and choose one as the default. Changing the default does not reassign
+the profile already assigned to each game. Each manually added game also has
+its own `WINEPREFIX` path, suggested under the selected profile folder using
+the game name. Edit the path or choose a folder with Estante's built-in browser;
+UMU creates the prefix structure there on first launch.
+Estante discovers Proton builds in Steam libraries and system paths such as
+`/usr/share/steam/compatibilitytools.d`, where CachyOS installs Proton-CachyOS.
+
+Imported Steam, Faugus, Heroic and Recomp games keep their current launchers.
+UMU Launcher is an external dependency. See its
+[official installation guide](https://github.com/Open-Wine-Components/umu-launcher#installing)
+and [official repository](https://github.com/Open-Wine-Components/umu-launcher).
+Estante does not install UMU Launcher automatically.
 
 Existing library and settings data remain under
 `$XDG_DATA_HOME/estante` (usually `~/.local/share/estante`).

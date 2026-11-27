@@ -21,6 +21,23 @@ It also supports metadata and artwork search, SDL2 gamepad navigation, the
 built-in search keyboard, session history, the idle slideshow and configured
 while-playing behavior. It does not require Python at runtime.
 
+Manually added Windows games run through UMU Launcher's `umu-run`. Choose an
+installed Proton version or let UMU Launcher use its default Proton
+(by leaving `PROTONPATH` unset). Multiple named prefix
+profiles are supported, with one selected as the default. Changing the default
+does not change a game's existing profile assignment. Each manually added game
+also has its own `WINEPREFIX` path, suggested under the selected profile folder
+using the game name. Edit the path or choose a folder with Estante's built-in
+browser; UMU creates the prefix structure there on first launch. Proton
+discovery includes
+Steam libraries and system paths such as `/usr/share/steam/compatibilitytools.d`
+(used by CachyOS). Imported Steam, Faugus,
+Heroic and Recomp games keep their current launchers. UMU Launcher is an
+external dependency; see its
+[official installation guide](https://github.com/Open-Wine-Components/umu-launcher#installing)
+and [official repository](https://github.com/Open-Wine-Components/umu-launcher).
+Estante does not install UMU Launcher automatically.
+
 Build the release binary and source archive from the repository root:
 
 ```sh

@@ -7,10 +7,13 @@ mod launchers;
 mod metadata;
 mod model;
 mod power;
+mod prefix_profiles;
+mod proton;
 mod scraping;
 mod slint_ui;
 mod supervisor;
 mod system_keyboard;
+mod umu;
 mod updates;
 
 use icu_casemap::CaseMapper;

@@ -11,6 +11,28 @@ parte de este proyecto.
 - Fondos, covers y logos por juego, con ajustes de presentación.
 - Historial de sesiones, protector de pantalla y barra con hora, fecha y batería
   cuando el dispositivo la expone.
+- Lanzamiento de juegos Windows añadidos manualmente con UMU Launcher, Proton y
+  perfiles de prefijo configurables.
+
+### Juegos Windows con UMU Launcher
+
+Los juegos Windows añadidos manualmente se ejecutan con `umu-run` de UMU Launcher.
+Elige una versión de Proton instalada o deja que UMU Launcher use su Proton
+predeterminado (no se configura `PROTONPATH`).
+Estante busca versiones en las bibliotecas de Steam y en rutas de sistema como
+`/usr/share/steam/compatibilitytools.d`, donde CachyOS instala Proton-CachyOS.
+Se pueden crear varios perfiles de prefijo con nombre y elegir uno como
+predeterminado. Cambiar el predeterminado no reasigna el perfil que ya tenga
+asignado cada juego. Cada juego manual tiene además su propia ruta `WINEPREFIX`,
+que se sugiere bajo la carpeta del perfil usando el nombre del juego y se puede
+editar o elegir con el explorador integrado. UMU crea la estructura del prefijo
+en esa ruta al primer lanzamiento.
+
+Los juegos importados de Steam, Faugus, Heroic y Recomp conservan su lanzador
+actual. UMU Launcher es una dependencia externa: consulta la
+[guía oficial de instalación](https://github.com/Open-Wine-Components/umu-launcher#installing)
+y el [repositorio oficial](https://github.com/Open-Wine-Components/umu-launcher).
+Estante no instala UMU Launcher automáticamente.
 
 Los formatos de biblioteca y ajustes existentes siguen en
 `$XDG_DATA_HOME/estante` (normalmente `~/.local/share/estante`).
