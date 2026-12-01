@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d74e91"/><stop offset="1" stop-color="#8a63dc"/></linearGradient>
+  <linearGradient id="main" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#ffe078"/><stop offset="1" stop-color="#8a63dc"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffe078" stop-opacity=".55"/><stop offset="1" stop-color="#ffe078" stop-opacity="0"/></radialGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#101631" flood-opacity=".42"/></filter>
+  <clipPath id="tile"><rect x="5" y="5" width="118" height="118" rx="27"/></clipPath>
+</defs>
+<rect x="5" y="5" width="118" height="118" rx="27" fill="url(#bg)"/>
+<g clip-path="url(#tile)">
+  <circle cx="96" cy="31" r="31" fill="url(#glow)"/>
+  <path d="M-4 75Q38 19 102 6h32v33Q68 49 19 130H-4z" fill="#fff" opacity=".095"/>
+  <path d="M4 104Q45 83 124 98v35H4z" fill="#07112b" opacity=".15"/>
+</g>
+<ellipse cx="64" cy="105" rx="36" ry="7" fill="#0e1633" opacity=".23"/>
+<g filter="url(#shadow)" stroke="#17213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+
+<path d="M24 42q20-9 40 4 20-13 40-4v49q-20-8-40 5-20-13-40-5z" fill="#f5ecff" stroke="#17213f" stroke-width="5" stroke-linejoin="round"/>
+<path d="M64 46v50" stroke="#8a63dc" stroke-width="4"/>
+<path d="M31 52q15-6 26 3v26q-12-7-26-3zM71 55q12-9 26-3v26q-15-4-26 3z" fill="#ffafcf"/>
+<path d="M37 59h14M37 67h14M77 59h13M77 67h13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<path d="M83 25h24q7 0 7 7v13q0 7-7 7h-8l-8 7v-7h-8q-7 0-7-7V32q0-7 7-7z" fill="#64d8cf" stroke="#17213f" stroke-width="4" stroke-linejoin="round"/>
+<path d="M87 37h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<path d="M51 38l3-8 3 8 8 3-8 3-3 8-3-8-8-3z" fill="#ffcf62"/>
+
+</g>
+<rect x="5.75" y="5.75" width="116.5" height="116.5" rx="26.25" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/>
+</svg>

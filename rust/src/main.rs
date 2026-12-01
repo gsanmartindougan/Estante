@@ -1,14 +1,19 @@
 mod artwork;
 mod category_icons;
+mod connectivity;
 mod controls;
 mod importers;
 mod launchers;
 mod metadata;
 mod model;
+mod power;
+mod prefix_profiles;
+mod proton;
 mod scraping;
 mod slint_ui;
 mod supervisor;
 mod system_keyboard;
+mod umu;
 mod updates;
 
 use icu_casemap::CaseMapper;
@@ -17,6 +22,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class};
 
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -47,7 +53,6 @@ fn main() {
         println!("Estante {} (Rust/Slint)", env!("CARGO_PKG_VERSION"));
         return;
     }
-
     configure_native_allocator();
     if let Err(error) = slint_ui::run() {
         eprintln!("Estante Slint: {error}");

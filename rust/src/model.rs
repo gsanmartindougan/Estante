@@ -1,5 +1,6 @@
 use serde_json::{Map, Value};
 use std::env;
+use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -33,6 +34,9 @@ impl Game {
     }
 
     pub fn kind_label(&self) -> &str {
+        if self.kind() == "local" && self.field("launch_mode") == Some("umu") {
+            return "UMU";
+        }
         match self
             .data
             .get("kind")
@@ -311,6 +315,32 @@ impl Library {
             "Tiempo jugado: {} min · Sesiones: {sessions} · Última vez: {last_played}",
             seconds / 60
         )
+    }
+
+    pub fn recent_games<'a>(&self, games: &'a [Game], limit: usize) -> Vec<&'a Game> {
+        let activity = self.state.get("activity").and_then(Value::as_object);
+        let mut recent = games
+            .iter()
+            .filter_map(|game| {
+                let last_played = activity
+                    .and_then(|items| items.get(game.id()))
+                    .and_then(|item| item.get("last_played"))
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.is_empty())
+                    .or_else(|| game.field("last_played").filter(|value| !value.is_empty()))?;
+                Some((last_played, game))
+            })
+            .collect::<Vec<_>>();
+        recent.sort_by(|(left_date, left_game), (right_date, right_game)| {
+            right_date
+                .cmp(left_date)
+                .then_with(|| left_game.title().cmp(right_game.title()))
+        });
+        recent
+            .into_iter()
+            .take(limit)
+            .map(|(_, game)| game)
+            .collect()
     }
 
     pub fn activity_history_summary(&self, game: &Game) -> String {
@@ -866,134 +896,218 @@ impl Library {
     pub fn launch(&self, game: &Game) -> io::Result<(Child, String)> {
         let token = unique_suffix();
         let kind = game.kind();
-        let mut command = match kind {
-            "steam" => {
-                let app_id = game.field("steam_appid").unwrap_or_default();
-                if app_id.is_empty()
-                    || !app_id.bytes().all(|byte| byte.is_ascii_digit())
-                    || app_id.parse::<u64>().unwrap_or(0) == 0
-                {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "Identificador de Steam no válido.",
-                    ));
-                }
-                launcher_command(
-                    game.field("install"),
-                    "steam",
-                    "com.valvesoftware.Steam",
-                    &["-silent", "-applaunch", app_id],
-                    &token,
-                    None,
-                )?
-            }
-            "faugus" => {
-                let id = game.field("gameid").unwrap_or_default();
-                if id.is_empty() || id.contains('\0') {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "Identificador de Faugus no válido.",
-                    ));
-                }
-                launcher_command(
-                    game.field("install"),
-                    "faugus-launcher",
-                    "io.github.Faugus.faugus-launcher",
-                    &["--game", id],
-                    &token,
-                    None,
-                )?
-            }
-            "recomp" => {
-                let id = game.field("recomp_id").unwrap_or_default();
-                if id.is_empty() || id.contains('\0') {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "Identificador de RecompLauncher no válido.",
-                    ));
-                }
-                recomplauncher_command(game.field("install"), id, &token)?
-            }
-            "heroic" => {
-                let runner = game.field("heroic_runner").unwrap_or_default();
-                let name = game.field("heroic_app_name").unwrap_or_default();
-                if !["legendary", "gog", "nile", "sideload"].contains(&runner)
-                    || name.is_empty()
-                    || name.contains('\0')
-                {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "Identificador de Heroic no válido.",
-                    ));
-                }
-                let url = format!(
-                    "heroic://launch?appName={}&runner={}&gui=false",
-                    url_encode(name),
-                    url_encode(runner)
-                );
-                launcher_command(
-                    game.field("install"),
-                    "heroic",
-                    "com.heroicgameslauncher.hgl",
-                    &["--no-gui", &url],
-                    &token,
-                    Some((name, runner)),
-                )?
-            }
-            _ => {
-                let path = game.field("path").ok_or_else(|| {
+        let mut command = if kind == "local" && game.field("launch_mode") == Some("umu") {
+            let executable = PathBuf::from(game.field("path").ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Falta el ejecutable de Windows.",
+                )
+            })?);
+            let args =
+                shlex::split(game.field("arguments").unwrap_or_default()).ok_or_else(|| {
                     io::Error::new(
                         io::ErrorKind::InvalidInput,
-                        "El juego no tiene una ruta de lanzamiento.",
+                        "Los argumentos tienen comillas sin cerrar.",
                     )
                 })?;
-                let path = PathBuf::from(path);
-                if !path.is_file() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::NotFound,
-                        "El archivo del juego ya no existe.",
-                    ));
-                }
-                let mut command = if path
-                    .extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("sh"))
-                {
-                    let mut command = Command::new("bash");
-                    command.arg(&path);
-                    command
-                } else {
-                    #[cfg(unix)]
+            let args = args.into_iter().map(Into::into).collect::<Vec<_>>();
+            let settings = self.settings()?;
+            let profiles = crate::prefix_profiles::parse_prefix_profiles(&settings)
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+            let profile = crate::prefix_profiles::resolve_prefix_profile(
+                &settings,
+                &profiles,
+                game.field("umu_prefix_profile"),
+            )
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Elige un perfil de prefijo UMU en los ajustes.",
+                )
+            })?;
+            let proton_path = game
+                .field("umu_proton_path")
+                .map(expand_home)
+                .unwrap_or_default();
+            let prefix_path = game
+                .field("umu_prefix_path")
+                .map(expand_home)
+                .unwrap_or_else(|| expand_home(profile.path.to_string_lossy().trim()));
+            let prefix_path = if prefix_path.is_absolute() {
+                prefix_path
+            } else {
+                self.root.join(prefix_path)
+            };
+            let cwd = game.field("cwd").filter(|cwd| !cwd.trim().is_empty());
+            let cwd = cwd.map(PathBuf::from);
+            crate::umu::build_command(
+                &proton_path,
+                &prefix_path,
+                game.field("umu_game_id").unwrap_or("umu-default"),
+                game.field("umu_store").unwrap_or("none"),
+                &executable,
+                &args,
+                cwd.as_deref(),
+                game.data()
+                    .get("umu_mangohud")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                game.data()
+                    .get("umu_gamemode")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                game.data()
+                    .get("umu_wayland_driver")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            )?
+        } else {
+            match kind {
+                "steam" => {
+                    let app_id = game.field("steam_appid").unwrap_or_default();
+                    if app_id.is_empty()
+                        || !app_id.bytes().all(|byte| byte.is_ascii_digit())
+                        || app_id.parse::<u64>().unwrap_or(0) == 0
                     {
-                        use std::os::unix::fs::PermissionsExt;
-                        if fs::metadata(&path)?.permissions().mode() & 0o111 == 0 {
-                            return Err(io::Error::new(
-                                io::ErrorKind::PermissionDenied,
-                                "La AppImage necesita permiso de ejecución.",
-                            ));
-                        }
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "Identificador de Steam no válido.",
+                        ));
                     }
-                    Command::new(&path)
-                };
-                let args =
-                    shlex::split(game.field("arguments").unwrap_or_default()).ok_or_else(|| {
+                    launcher_command(
+                        game.field("install"),
+                        "steam",
+                        "com.valvesoftware.Steam",
+                        &["-silent", "-applaunch", app_id],
+                        &token,
+                        None,
+                    )?
+                }
+                "faugus" => {
+                    let id = game.field("gameid").unwrap_or_default();
+                    if id.is_empty() || id.contains('\0') {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "Identificador de Faugus no válido.",
+                        ));
+                    }
+                    launcher_command(
+                        game.field("install"),
+                        "faugus-launcher",
+                        "io.github.Faugus.faugus-launcher",
+                        &["--game", id],
+                        &token,
+                        None,
+                    )?
+                }
+                "recomp" => {
+                    let id = game.field("recomp_id").unwrap_or_default();
+                    if id.is_empty() || id.contains('\0') {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "Identificador de RecompLauncher no válido.",
+                        ));
+                    }
+                    recomplauncher_command(game.field("install"), id, &token)?
+                }
+                "heroic" => {
+                    let runner = game.field("heroic_runner").unwrap_or_default();
+                    let name = game.field("heroic_app_name").unwrap_or_default();
+                    if !["legendary", "gog", "nile", "sideload"].contains(&runner)
+                        || name.is_empty()
+                        || name.contains('\0')
+                    {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "Identificador de Heroic no válido.",
+                        ));
+                    }
+                    let url = format!(
+                        "heroic://launch?appName={}&runner={}&gui=false",
+                        url_encode(name),
+                        url_encode(runner)
+                    );
+                    launcher_command(
+                        game.field("install"),
+                        "heroic",
+                        "com.heroicgameslauncher.hgl",
+                        &["--no-gui", &url],
+                        &token,
+                        Some((name, runner)),
+                    )?
+                }
+                _ => {
+                    let path = game.field("path").ok_or_else(|| {
                         io::Error::new(
                             io::ErrorKind::InvalidInput,
-                            "Los argumentos tienen comillas sin cerrar.",
+                            "El juego no tiene una ruta de lanzamiento.",
                         )
                     })?;
-                command.args(args);
-                let cwd = game
-                    .field("cwd")
-                    .filter(|cwd| !cwd.is_empty())
-                    .map(PathBuf::from)
-                    .or_else(|| path.parent().map(Path::to_path_buf));
-                if let Some(cwd) = cwd {
-                    command.current_dir(cwd);
+                    let path = PathBuf::from(path);
+                    if !path.is_file() {
+                        return Err(io::Error::new(
+                            io::ErrorKind::NotFound,
+                            "El archivo del juego ya no existe.",
+                        ));
+                    }
+                    let mut command = if path
+                        .extension()
+                        .and_then(|ext| ext.to_str())
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("sh"))
+                    {
+                        let mut command = Command::new("bash");
+                        command.arg(&path);
+                        command
+                    } else {
+                        #[cfg(unix)]
+                        {
+                            use std::os::unix::fs::PermissionsExt;
+                            if fs::metadata(&path)?.permissions().mode() & 0o111 == 0 {
+                                return Err(io::Error::new(
+                                    io::ErrorKind::PermissionDenied,
+                                    "La AppImage necesita permiso de ejecución.",
+                                ));
+                            }
+                        }
+                        Command::new(&path)
+                    };
+                    let args = shlex::split(game.field("arguments").unwrap_or_default())
+                        .ok_or_else(|| {
+                            io::Error::new(
+                                io::ErrorKind::InvalidInput,
+                                "Los argumentos tienen comillas sin cerrar.",
+                            )
+                        })?;
+                    command.args(args);
+                    let cwd = game
+                        .field("cwd")
+                        .filter(|cwd| !cwd.is_empty())
+                        .map(PathBuf::from)
+                        .or_else(|| path.parent().map(Path::to_path_buf));
+                    if let Some(cwd) = cwd {
+                        command.current_dir(cwd);
+                    }
+                    command
                 }
-                command
             }
         };
+        let scripted_umu = kind == "local" && game.field("launch_mode") == Some("umu");
+        let pre_launch = game.field("umu_pre_launch").unwrap_or_default();
+        let post_launch = game.field("umu_post_launch").unwrap_or_default();
+        if scripted_umu && (!pre_launch.trim().is_empty() || !post_launch.trim().is_empty()) {
+            if pre_launch.contains('\0') || post_launch.contains('\0') {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "El comando pre/post lanzamiento no es válido.",
+                ));
+            }
+            // Keep pre/post shells out of the game process matcher.
+            command = Self::wrap_launch_commands(command, pre_launch, post_launch, &token)?;
+        } else {
+            command.env("ESTANTE_GAME_SESSION", &token);
+        }
+
         let logs = self.root.join("logs");
         fs::create_dir_all(&logs)?;
         let log = OpenOptions::new()
@@ -1012,7 +1126,6 @@ impl Library {
             );
         }
         command
-            .env("ESTANTE_GAME_SESSION", &token)
             .stdin(Stdio::null())
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log));
@@ -1021,7 +1134,75 @@ impl Library {
             use std::os::unix::process::CommandExt;
             command.process_group(0);
         }
-        command.spawn().map(|child| (child, token))
+        command
+            .spawn()
+            .map(|child| (child, token))
+            .map_err(|error| {
+                if kind == "local"
+                    && game.field("launch_mode") == Some("umu")
+                    && error.kind() == io::ErrorKind::NotFound
+                {
+                    io::Error::new(
+                        io::ErrorKind::NotFound,
+                        "No se encontró umu-run. Instala UMU Launcher y comprueba que esté en PATH.",
+                    )
+                } else {
+                    error
+                }
+            })
+    }
+
+    fn wrap_launch_commands(
+        command: Command,
+        pre_launch: &str,
+        post_launch: &str,
+        token: &str,
+    ) -> io::Result<Command> {
+        let program = command.get_program().to_os_string();
+        let args = command
+            .get_args()
+            .map(OsStr::to_os_string)
+            .collect::<Vec<_>>();
+        let current_dir = command.get_current_dir().map(Path::to_path_buf);
+        let envs = command
+            .get_envs()
+            .map(|(key, value)| (key.to_os_string(), value.map(OsStr::to_os_string)))
+            .collect::<Vec<_>>();
+
+        let mut wrapper = Command::new("sh");
+        wrapper
+            .arg("-c")
+            .arg(
+                r#"pre=$1
+post=$2
+token=$3
+shift 3
+if [ -n "$pre" ]; then sh -c "$pre" || exit $?; fi
+export ESTANTE_GAME_SESSION="$token"
+"$@"
+result=$?
+unset ESTANTE_GAME_SESSION
+if [ -n "$post" ]; then sh -c "$post"; fi
+exit "$result""#,
+            )
+            .arg("estante-umu-launch")
+            .arg(pre_launch)
+            .arg(post_launch)
+            .arg(token)
+            .arg(program)
+            .args(args);
+        if let Some(current_dir) = current_dir {
+            wrapper.current_dir(current_dir);
+        }
+        for (key, value) in envs {
+            if let Some(value) = value {
+                wrapper.env(key, value);
+            } else {
+                wrapper.env_remove(key);
+            }
+        }
+        wrapper.env_remove("ESTANTE_GAME_SESSION");
+        Ok(wrapper)
     }
 
     pub fn record_session(
@@ -1082,6 +1263,18 @@ impl Library {
         arguments: &str,
         cwd: &str,
     ) -> io::Result<()> {
+        self.add_local_with_categories(title, path, arguments, cwd, &[])
+    }
+
+    pub fn add_local_with_categories(
+        &mut self,
+        title: &str,
+        path: &str,
+        arguments: &str,
+        cwd: &str,
+        categories: &[String],
+    ) -> io::Result<()> {
+        self.validate_new_game_categories(categories)?;
         let path = expand_home(path.trim());
         let extension = path
             .extension()
@@ -1129,6 +1322,10 @@ impl Library {
             Value::String(working.canonicalize()?.to_string_lossy().into_owned()),
         );
         row.insert("cover".into(), Value::String(String::new()));
+        row.insert(
+            "categories".into(),
+            Value::Array(categories.iter().cloned().map(Value::String).collect()),
+        );
         self.state
             .entry("games")
             .or_insert_with(|| Value::Array(Vec::new()))
@@ -1136,6 +1333,188 @@ impl Library {
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "games must be an array"))?
             .push(Value::Object(row));
         self.save()
+    }
+
+    pub fn add_umu_game(
+        &mut self,
+        title: &str,
+        executable: &str,
+        arguments: &str,
+        cwd: &str,
+        proton_path: &str,
+        prefix_profile_id: &str,
+        prefix_path: &str,
+    ) -> io::Result<()> {
+        self.add_umu_game_with_categories(
+            title,
+            executable,
+            arguments,
+            cwd,
+            proton_path,
+            prefix_profile_id,
+            prefix_path,
+            &[],
+            false,
+            false,
+            false,
+            "",
+            "",
+        )
+    }
+
+    pub fn add_umu_game_with_categories(
+        &mut self,
+        title: &str,
+        executable: &str,
+        arguments: &str,
+        cwd: &str,
+        proton_path: &str,
+        prefix_profile_id: &str,
+        prefix_path: &str,
+        categories: &[String],
+        mangohud: bool,
+        gamemode: bool,
+        wayland_driver: bool,
+        pre_launch: &str,
+        post_launch: &str,
+    ) -> io::Result<()> {
+        self.validate_new_game_categories(categories)?;
+        if pre_launch.contains('\0') || post_launch.contains('\0') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Los comandos pre y post lanzamiento no pueden contener NUL.",
+            ));
+        }
+        let executable = expand_home(executable.trim());
+        if title.trim().is_empty()
+            || executable
+                .extension()
+                .and_then(|value| value.to_str())
+                .is_none_or(|extension| !extension.eq_ignore_ascii_case("exe"))
+            || !executable.is_file()
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Indica un nombre y un archivo .exe existente.",
+            ));
+        }
+        if shlex::split(arguments).is_none() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Los argumentos tienen comillas sin cerrar.",
+            ));
+        }
+        let proton = expand_home(proton_path.trim());
+        if proton_path.contains('\0')
+            || (!proton.as_os_str().is_empty()
+                && proton != Path::new("GE-Proton")
+                && (!proton.is_dir() || !proton.join("proton").is_file()))
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "La ruta de Proton no existe o no contiene el ejecutable proton.",
+            ));
+        }
+        let prefix = expand_home(prefix_path.trim());
+        if prefix.as_os_str().is_empty() || prefix_path.contains('\0') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Indica dónde crear el prefijo WINEPREFIX.",
+            ));
+        }
+        let settings = self.settings()?;
+        let profiles = crate::prefix_profiles::parse_prefix_profiles(&settings)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+        let profile = crate::prefix_profiles::resolve_prefix_profile(
+            &settings,
+            &profiles,
+            (!prefix_profile_id.trim().is_empty()).then_some(prefix_profile_id.trim()),
+        )
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Crea o elige un perfil de prefijo UMU antes de añadir el juego.",
+            )
+        })?;
+        let working = if cwd.trim().is_empty() {
+            executable.parent().unwrap_or(Path::new(".")).to_owned()
+        } else {
+            expand_home(cwd.trim())
+        };
+        if !working.is_dir() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "El directorio de trabajo no existe.",
+            ));
+        }
+        let id = format!("local:{}", unique_suffix());
+        let mut row = Map::new();
+        row.insert("id".into(), Value::String(id));
+        row.insert("title".into(), Value::String(title.trim().to_owned()));
+        row.insert("kind".into(), Value::String("local".into()));
+        row.insert("launch_mode".into(), Value::String("umu".into()));
+        row.insert(
+            "path".into(),
+            Value::String(executable.canonicalize()?.to_string_lossy().into_owned()),
+        );
+        row.insert("arguments".into(), Value::String(arguments.to_owned()));
+        row.insert(
+            "cwd".into(),
+            Value::String(working.canonicalize()?.to_string_lossy().into_owned()),
+        );
+        row.insert(
+            "umu_proton_path".into(),
+            Value::String(proton.to_string_lossy().into_owned()),
+        );
+        row.insert(
+            "umu_prefix_profile".into(),
+            Value::String(profile.id.clone()),
+        );
+        row.insert(
+            "umu_prefix_path".into(),
+            Value::String(prefix.to_string_lossy().into_owned()),
+        );
+        row.insert("umu_game_id".into(), Value::String("umu-default".into()));
+        row.insert("umu_store".into(), Value::String("none".into()));
+        row.insert("umu_mangohud".into(), Value::Bool(mangohud));
+        row.insert("umu_gamemode".into(), Value::Bool(gamemode));
+        row.insert("umu_wayland_driver".into(), Value::Bool(wayland_driver));
+        row.insert(
+            "umu_pre_launch".into(),
+            Value::String(pre_launch.to_owned()),
+        );
+        row.insert(
+            "umu_post_launch".into(),
+            Value::String(post_launch.to_owned()),
+        );
+        row.insert("cover".into(), Value::String(String::new()));
+        row.insert(
+            "categories".into(),
+            Value::Array(categories.iter().cloned().map(Value::String).collect()),
+        );
+        self.state
+            .entry("games")
+            .or_insert_with(|| Value::Array(Vec::new()))
+            .as_array_mut()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "games must be an array"))?
+            .push(Value::Object(row));
+        self.save()
+    }
+
+    fn validate_new_game_categories(&self, selected: &[String]) -> io::Result<()> {
+        let games = self.games();
+        let existing = self.categories(&games);
+        let mut seen = std::collections::HashSet::new();
+        if selected.iter().any(|name| {
+            !existing.iter().any(|category| category == name) || !seen.insert(name.as_str())
+        }) {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "La categoría ya no existe.",
+            ));
+        }
+        Ok(())
     }
 
     pub fn remove_game(&mut self, id: &str) -> io::Result<()> {
@@ -1687,10 +2066,13 @@ fn recomplauncher_command(install: Option<&str>, id: &str, token: &str) -> io::R
         .unwrap_or_else(|| home.join(".local/share"));
     let desktop_files = [
         data.join("applications/recomplauncher.desktop"),
+        data.join("applications/RecompLauncher.desktop"),
         data.join("applications/com.recomplauncher.app.desktop"),
         PathBuf::from("/usr/local/share/applications/recomplauncher.desktop"),
+        PathBuf::from("/usr/local/share/applications/RecompLauncher.desktop"),
         PathBuf::from("/usr/local/share/applications/com.recomplauncher.app.desktop"),
         PathBuf::from("/usr/share/applications/recomplauncher.desktop"),
+        PathBuf::from("/usr/share/applications/RecompLauncher.desktop"),
         PathBuf::from("/usr/share/applications/com.recomplauncher.app.desktop"),
     ];
     for desktop in desktop_files {
@@ -1772,6 +2154,109 @@ mod activity_tests {
             library.activity_history_summary(&game),
             "2025-01-01 · 0 min · salida 0\n2025-01-02 · 1 min · salida 1\n2025-01-03 · 2 min · salida 2"
         );
+    }
+}
+
+#[cfg(test)]
+mod umu_game_tests {
+    use super::Library;
+    use serde_json::{Value, json};
+    use std::fs;
+
+    #[test]
+    fn umu_game_configuration_survives_reopen() {
+        let root = std::env::temp_dir().join(format!(
+            "estante-umu-game-test-{}-{}",
+            std::process::id(),
+            super::unique_suffix()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let executable = root.join("game.exe");
+        fs::write(&executable, "placeholder").unwrap();
+        let proton = root.join("proton");
+        fs::create_dir_all(&proton).unwrap();
+        fs::write(proton.join("proton"), "placeholder").unwrap();
+        let profile_path = root.join("prefixes");
+        let settings = json!({
+            "umu_prefix_profiles": [{
+                "id": "portable",
+                "name": "Portable",
+                "path": profile_path
+            }],
+            "umu_default_prefix_profile": "portable"
+        });
+        Library::save_settings_at(&root, &settings).unwrap();
+
+        let mut library = Library::open(&root);
+        library.add_category("RPG").unwrap();
+        let prefix = profile_path.join("test-game");
+        library
+            .add_umu_game_with_categories(
+                "Test game",
+                executable.to_str().unwrap(),
+                "-windowed",
+                root.to_str().unwrap(),
+                proton.to_str().unwrap(),
+                "portable",
+                prefix.to_str().unwrap(),
+                &["RPG".to_owned()],
+                true,
+                false,
+                true,
+                "echo before",
+                "echo after",
+            )
+            .unwrap();
+        drop(library);
+
+        let games = Library::open(&root).games();
+        let game = &games[0];
+        assert_eq!(game.kind(), "local");
+        assert_eq!(game.field("launch_mode"), Some("umu"));
+        assert_eq!(game.field("umu_proton_path"), proton.to_str());
+        assert_eq!(game.field("umu_prefix_profile"), Some("portable"));
+        assert_eq!(game.field("umu_prefix_path"), prefix.to_str());
+        assert_eq!(game.data()["categories"], json!(["RPG"]));
+        assert_eq!(game.data()["umu_mangohud"], Value::Bool(true));
+        assert_eq!(game.data()["umu_gamemode"], Value::Bool(false));
+        assert_eq!(game.data()["umu_wayland_driver"], Value::Bool(true));
+        assert_eq!(game.field("umu_pre_launch"), Some("echo before"));
+        assert_eq!(game.field("umu_post_launch"), Some("echo after"));
+
+        drop(games);
+        fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod umu_launch_tests {
+    use super::Library;
+    use std::{fs, process::Command};
+
+    #[test]
+    fn pre_and_post_launch_scripts_run_around_the_game() {
+        let root = std::env::temp_dir().join(format!(
+            "estante-umu-script-test-{}-{}",
+            std::process::id(),
+            super::unique_suffix()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let log = root.join("order.log");
+        let mut game = Command::new("sh");
+        game.arg("-c")
+            .arg("printf game >> \"$ESTANTE_TEST_ORDER\"")
+            .env("ESTANTE_TEST_ORDER", &log);
+        let mut command = Library::wrap_launch_commands(
+            game,
+            "sleep 0.1; printf pre >> \"$ESTANTE_TEST_ORDER\"",
+            "sleep 0.1; printf post >> \"$ESTANTE_TEST_ORDER\"",
+            "test-session",
+        )
+        .unwrap();
+
+        assert!(command.status().unwrap().success());
+        assert_eq!(fs::read_to_string(&log).unwrap(), "pregamepost");
+        fs::remove_dir_all(root).unwrap();
     }
 }
 

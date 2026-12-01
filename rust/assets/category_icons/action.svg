@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a4b"/><stop offset="1" stop-color="#fd3e87"/></linearGradient>
+  <linearGradient id="main" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#ffd663"/><stop offset="1" stop-color="#fd3e87"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffd663" stop-opacity=".55"/><stop offset="1" stop-color="#ffd663" stop-opacity="0"/></radialGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#101631" flood-opacity=".42"/></filter>
+  <clipPath id="tile"><rect x="5" y="5" width="118" height="118" rx="27"/></clipPath>
+</defs>
+<rect x="5" y="5" width="118" height="118" rx="27" fill="url(#bg)"/>
+<g clip-path="url(#tile)">
+  <circle cx="96" cy="31" r="31" fill="url(#glow)"/>
+  <path d="M-4 75Q38 19 102 6h32v33Q68 49 19 130H-4z" fill="#fff" opacity=".095"/>
+  <path d="M4 104Q45 83 124 98v35H4z" fill="#07112b" opacity=".15"/>
+</g>
+<ellipse cx="64" cy="105" rx="36" ry="7" fill="#0e1633" opacity=".23"/>
+<g filter="url(#shadow)" stroke="#17213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+
+<path d="M29 25l13 4 29 29-8 9-29-29z" fill="#b4f4ff"/>
+<path d="M99 25l-13 4-29 29 8 9 29-29z" fill="#ff76ad"/>
+<path d="M37 39l23 23" fill="none" stroke="#fff" stroke-width="3"/>
+<path d="M91 39L68 62" fill="none" stroke="#fff" stroke-width="3"/>
+<path d="M56 57L34 80M72 57l22 23" fill="none" stroke="#ffd663" stroke-width="7"/>
+<path d="M34 74l12 12M82 86l12-12" fill="none" stroke="#24234a" stroke-width="7"/>
+<path d="M25 68l14 14M89 82l14-14" fill="none" stroke="#f7b94b" stroke-width="5"/>
+<path d="M64 25v8M58 29h12M99 55l-6 6M96 58h8" fill="none" stroke="#fff4c4" stroke-width="4"/>
+
+</g>
+<rect x="5.75" y="5.75" width="116.5" height="116.5" rx="26.25" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/>
+</svg>

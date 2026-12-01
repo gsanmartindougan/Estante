@@ -21,6 +21,45 @@ pub struct ArtworkOption {
     pub provider: String,
 }
 
+pub fn search_wallhaven(
+    query: &str,
+    page: u32,
+    cancelled: Option<&AtomicBool>,
+) -> Result<(Vec<ArtworkOption>, u32, u32), String> {
+    if query.trim().is_empty() {
+        return Err("Escribe un término para buscar fondos en Wallhaven.".into());
+    }
+    let url = format!(
+        "https://wallhaven.cc/api/v1/search?q={}&categories=100&purity=100&ratios=16x9&atleast=1920x1080&page={}",
+        encode_query(query.trim()),
+        page.max(1)
+    );
+    let response = curl(&url, &[], cancelled, false)?;
+    let results: Value = serde_json::from_slice(&response).map_err(|error| error.to_string())?;
+    let items = results["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|row| {
+            Some(ArtworkOption {
+                id: row["id"].as_str()?.to_owned(),
+                game_id: String::new(),
+                name: row["resolution"].as_str().unwrap_or("Wallpaper").to_owned(),
+                url: row["path"].as_str()?.to_owned(),
+                preview_url: row["thumbs"]["large"].as_str()?.to_owned(),
+                provider: "wallhaven".into(),
+            })
+        })
+        .collect();
+    let current_page = results["meta"]["current_page"]
+        .as_u64()
+        .unwrap_or(page.max(1) as u64) as u32;
+    let last_page = results["meta"]["last_page"]
+        .as_u64()
+        .unwrap_or(current_page as u64) as u32;
+    Ok((items, current_page, last_page))
+}
+
 pub fn search(
     key: &str,
     title: &str,
@@ -139,6 +178,10 @@ fn artwork_bytes(
             option.url.starts_with("https://cdn2.steamgriddb.com/")
                 || option.url.starts_with("https://steamgriddb.com/")
         }
+        "wallhaven" => {
+            exact_https_host(&option.url, "w.wallhaven.cc")
+                || exact_https_host(&option.url, "th.wallhaven.cc")
+        }
         "igdb" => option
             .url
             .starts_with("https://images.igdb.com/igdb/image/upload/"),
@@ -162,6 +205,12 @@ fn artwork_bytes(
     image::load_from_memory(&bytes)
         .map_err(|_| "El proveedor devolvió una imagen no válida.".to_owned())?;
     Ok(bytes)
+}
+
+fn exact_https_host(url: &str, host: &str) -> bool {
+    url.strip_prefix("https://")
+        .and_then(|rest| rest.split(['/', '?', '#']).next())
+        == Some(host)
 }
 
 pub fn download_custom(
@@ -200,6 +249,51 @@ pub fn import_local(source: &Path, root: &Path) -> Result<String, String> {
         let _ = fs::remove_file(&temporary);
         error.to_string()
     })?;
+    fs::rename(&temporary, &target).map_err(|error| {
+        let _ = fs::remove_file(&temporary);
+        error.to_string()
+    })?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
+fn square_crop(source: &Path, position: u8) -> Result<image::DynamicImage, String> {
+    let image = image::ImageReader::open(source)
+        .map_err(|error| format!("No se pudo abrir la portada: {error}"))?
+        .with_guessed_format()
+        .map_err(|error| error.to_string())?
+        .decode()
+        .map_err(|error| format!("No se pudo leer la portada: {error}"))?;
+    let side = image.width().min(image.height());
+    if side == 0 {
+        return Err("La portada no tiene dimensiones válidas.".into());
+    }
+    let position = u64::from(position.min(100));
+    let x = ((u64::from(image.width() - side) * position) / 100) as u32;
+    let y = ((u64::from(image.height() - side) * position) / 100) as u32;
+    Ok(image.crop_imm(x, y, side, side))
+}
+
+pub fn square_crop_preview(source: &Path, position: u8) -> Result<image::RgbaImage, String> {
+    square_crop(source, position).map(|image| image.thumbnail(520, 520).into_rgba8())
+}
+
+pub fn create_square_cover(source: &Path, root: &Path, position: u8) -> Result<String, String> {
+    fs::create_dir_all(root).map_err(|error| error.to_string())?;
+    static NEXT_CROP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let serial = NEXT_CROP.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|error| error.to_string())?
+        .as_nanos();
+    let name = format!("square-crop-{}-{timestamp}-{serial}", std::process::id());
+    let temporary = root.join(format!(".{name}.tmp.png"));
+    let target = root.join(format!("{name}.png"));
+    if let Err(error) = square_crop(source, position)
+        .and_then(|image| image.save(&temporary).map_err(|error| error.to_string()))
+    {
+        let _ = fs::remove_file(&temporary);
+        return Err(error);
+    }
     fs::rename(&temporary, &target).map_err(|error| {
         let _ = fs::remove_file(&temporary);
         error.to_string()

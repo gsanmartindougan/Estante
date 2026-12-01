@@ -1,4 +1,4 @@
-import { Palette, CheckBox, LineEdit, ListView, ScrollView, Slider, Spinner, TextEdit } from "std-widgets.slint";
+import { Palette, CheckBox, ComboBox, LineEdit, ListView, ScrollView, Slider, Spinner, TextEdit } from "std-widgets.slint";
 
 export struct GameRow {
     source-index: int,
@@ -35,9 +35,36 @@ export struct GameRow {
     secondary-background-path: string,
 }
 
+export struct RecentGameRow {
+    id: string,
+    title: string,
+    cover: image,
+}
+
 export struct EditCategory {
     name: string,
     checked: bool,
+}
+
+export struct PrefixProfileRow {
+    id: string,
+    name: string,
+    path: string,
+    in-use: bool,
+    games-count: int,
+}
+
+export struct UmuProfileGameRow {
+    profile-id: string,
+    game-id: string,
+    title: string,
+}
+
+export struct BluetoothDevice {
+    name: string,
+    address: string,
+    paired: bool,
+    connected: bool,
 }
 
 export struct CategoryMember {
@@ -68,9 +95,9 @@ export struct ArtworkBrowserRow {
 export global Theme {
     in-out property <bool> pastel: true;
     in-out property <string> color-theme: "default";
-    private property <color> primary-swatch: root.color-theme == "combination-176" ? #ffb3f0 : #0d75ff;
-    private property <color> secondary-swatch: root.color-theme == "combination-176" ? #ffcfc4 : #b875eb;
-    private property <color> tertiary-swatch: root.color-theme == "combination-176" ? #80ffcc : #9cb29e;
+    private property <color> primary-swatch: root.palette-color(root.color-theme, 0);
+    private property <color> secondary-swatch: root.palette-color(root.color-theme, 1);
+    private property <color> tertiary-swatch: root.palette-color(root.color-theme, 2);
     out property <bool> dark: Palette.background.red * 0.2126 + Palette.background.green * 0.7152 + Palette.background.blue * 0.0722 < 127.5;
     out property <float> hue: Palette.accent-background.to-hsv().hue;
     out property <brush> window: Palette.background;
@@ -81,6 +108,15 @@ export global Theme {
     out property <brush> base: root.color-theme == "default" ? (root.pastel ? root.hsl(root.hue - 5.4, 0.18, root.dark ? 0.10 : 0.97) : Palette.alternate-background) : root.tertiary-swatch.with-alpha(0.10);
     out property <brush> surface: root.color-theme == "default" ? (root.pastel ? root.hsl(root.hue + 12.6, 0.18, root.dark ? 0.15 : 0.92) : Palette.background) : root.hsl(root.secondary-swatch.to-hsv().hue, 0.14, root.dark ? 0.15 : 0.92);
     out property <brush> button: root.color-theme == "default" ? (root.pastel ? root.hsl(root.hue, 0.34, root.dark ? 0.24 : 0.84) : Palette.control-background) : root.hsl(root.secondary-swatch.to-hsv().hue, 0.45, root.dark ? 0.26 : 0.84);
+    public pure function palette-color(theme: string, index: int) -> color {
+        if index == 0 {
+            return theme == "combination-176" ? #ffb3f0 : theme == "combination-143" ? #0d75ff : theme == "combination-189" ? #f2ff26 : theme == "combination-181" ? #a10b2b : theme == "combination-178" ? #ebd999 : theme == "combination-165" ? #e6acdf : theme == "combination-224" ? #ff4dc9 : theme == "combination-213" ? #f59994 : theme == "combination-139" ? #96bfe6 : theme == "combination-142" ? #9e194d : theme == "combination-144" ? #b319ab : theme == "combination-164" ? #e81900 : theme == "combination-229" ? #fa9442 : theme == "combination-125" ? #d1b0b3 : Palette.accent-background;
+        }
+        if index == 1 {
+            return theme == "combination-176" ? #ffcfc4 : theme == "combination-143" ? #b875eb : theme == "combination-189" ? #172713 : theme == "combination-181" ? #2619d1 : theme == "combination-178" ? #a6e6db : theme == "combination-165" ? #ff4dc9 : theme == "combination-224" ? #417777 : theme == "combination-213" ? #ffe600 : theme == "combination-139" ? #000831 : theme == "combination-142" ? #baa600 : theme == "combination-144" ? #ff5200 : theme == "combination-164" ? #ffab00 : theme == "combination-229" ? #172713 : theme == "combination-125" ? #29bdad : Palette.control-background;
+        }
+        return theme == "combination-176" ? #80ffcc : theme == "combination-143" ? #9cb29e : theme == "combination-189" ? #6bffb3 : theme == "combination-181" ? #340059 : theme == "combination-178" ? #2dbc94 : theme == "combination-165" ? #5c2c45 : theme == "combination-224" ? #6b2e63 : theme == "combination-213" ? #abf5ed : theme == "combination-139" ? #b5d1cc : theme == "combination-142" ? #96bfe6 : theme == "combination-144" ? #000000 : theme == "combination-164" ? #2619d1 : theme == "combination-229" ? #b5d1cc : theme == "combination-125" ? #202d85 : Palette.alternate-background;
+    }
     pure function linear-channel(channel: float) -> float {
         let value = channel / 255;
         return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
@@ -120,7 +156,6 @@ component RoundedArtwork inherits Rectangle {
 
 component LogoPath inherits Rectangle {
     in property <[GameRow]> games;
-    in property <[int]> visible-game-indices;
     in property <string> accessible-name;
     in property <int> selected-index;
     in property <string> side;
@@ -142,7 +177,7 @@ component LogoPath inherits Rectangle {
     property <length> capacity-requested: (root.vertical ? 160px : 300px) * root.zoom / 100;
     property <int> slots: min(root.games.length, max(min(root.games.length, 7), 2 * floor(((root.extent - (root.focus-scale - 1) * root.capacity-requested) / (root.capacity-requested + root.gap) - 1) / 2) + 1));
     property <int> count: min(root.games.length, root.slots);
-    changed count => { root.visible-radius-changed(floor(root.count / 2)); }
+    changed count => { root.visible-radius-changed(floor(root.count / 2) + 1); }
     property <int> span: max(1, root.count + (Math.mod(root.count, 2) == 0 ? 1 : 0));
     property <bool> focused-cover-in-side: root.vertical && root.games.length > 0 && !root.games[root.selected-index].list-is-logo;
     property <length> horizontal-reference-height: root.vertical ? max(80px, root.extent * 0.48 - 24px) : root.height;
@@ -164,7 +199,7 @@ component LogoPath inherits Rectangle {
     accessible-role: list;
     accessible-label: root.accessible-name;
     accessible-item-count: root.games.length;
-    changed image-radius => { root.visible-radius-changed(root.image-radius); }
+    changed image-radius => { root.visible-radius-changed(root.image-radius + 1); }
     pure function distance(index: int) -> int {
         return Math.mod(index - root.selected-index + root.games.length + floor(root.games.length / 2), max(1, root.games.length)) - floor(root.games.length / 2);
     }
@@ -177,34 +212,30 @@ component LogoPath inherits Rectangle {
         return (distance < 0 ? -1 : 1) * (magnitude <= 1 ? magnitude * root.neighbour : root.neighbour + (magnitude - 1) * (root.normal + root.gap));
     }
     for game[index] in root.games: Rectangle {
-        x: 0px; y: 0px; width: 1px; height: 1px;
-        background: transparent;
-        accessible-role: list-item;
-        accessible-label: game.title;
-        accessible-item-index: index;
-        accessible-item-selectable: true;
-        accessible-item-selected: index == root.selected-index;
-        accessible-action-default => { root.selected(index); }
-    }
-    for index in root.visible-game-indices: Rectangle {
-        property <GameRow> game: root.games[index];
         property <int> distance: root.distance(index);
-        property <float> path-distance: root.path-distance(index);
+        property <float> target-path-distance: root.path-distance(index);
+        property <float> path-distance: self.target-path-distance;
+        animate path-distance {
+            duration: root.drag-progress == 0 ? 260ms : 0ms;
+            easing: ease-in-out;
+        }
         property <bool> in-range: abs(self.path-distance) <= floor(root.count / 2);
-        visible: self.in-range;
+        property <bool> prefetched-range: abs(self.path-distance) <= floor(root.count / 2) + 1;
         property <bool> selected: self.distance == 0;
         property <length> offset: root.path-offset(self.path-distance);
         property <length> cross: root.edge * (self.offset / root.half-span) * (self.offset / root.half-span);
-        width: root.selected-width / (self.selected ? 1 : root.focus-scale);
-        height: root.vertical && root.focused-cover-in-side
-            ? (self.selected ? root.selected-height : root.normal)
-            : root.selected-height / (self.selected ? 1 : root.focus-scale);
-        x: root.width / 2 + (root.vertical ? self.cross : self.offset) - self.width / 2;
-        y: root.height / 2 + (root.vertical ? self.offset : self.cross) - self.height / 2;
+        width: self.prefetched-range ? root.selected-width / (self.selected ? 1 : root.focus-scale) : 1px;
+        height: self.prefetched-range
+            ? (root.vertical && root.focused-cover-in-side
+                ? (self.selected ? root.selected-height : root.normal)
+                : root.selected-height / (self.selected ? 1 : root.focus-scale))
+            : 1px;
+        x: self.prefetched-range ? root.width / 2 + (root.vertical ? self.cross : self.offset) - self.width / 2 : 0px;
+        y: self.prefetched-range ? root.height / 2 + (root.vertical ? self.offset : self.cross) - self.height / 2 : 0px;
         background: transparent;
         border-radius: root.ring-radius * 1px;
         border-width: 0px;
-        animate x, y, width, height { duration: 130ms; easing: ease-in-out; }
+        animate width, height { duration: root.drag-progress == 0 ? 180ms : 0ms; easing: ease-in-out; }
         animate background { duration: 150ms; }
         property <length> margin: max(8px, self.border-width + 2px);
         if self.in-range && self.selected && !game.list-is-logo: Rectangle {
@@ -222,22 +253,27 @@ component LogoPath inherits Rectangle {
             drop-shadow-blur: 16px;
             drop-shadow-offset-y: 7px;
         }
-        if self.in-range: RoundedArtwork {
+        if self.prefetched-range: RoundedArtwork {
             x: parent.margin; y: parent.margin;
             width: max(0px, parent.width - 2 * parent.margin);
             height: max(0px, parent.height - 2 * parent.margin);
             radius: game.list-is-logo ? 0px : root.cover-radius * 1px;
             expose-accessible-image: false;
             source: game.list-image;
-            opacity: index == root.selected-index ? 1 : 0.65;
-            animate opacity { duration: 150ms; }
+            opacity: !parent.in-range ? 0 : index == root.selected-index ? 1 : 0.65;
+            animate opacity { duration: 150ms; easing: ease-in-out; }
         }
         if self.in-range && self.selected: Rectangle {
             x: (parent.width - self.width) / 2; y: parent.height - 6px;
             width: min(36px, parent.width * 0.3); height: 3px; border-radius: 1.5px;
             background: Theme.accent;
         }
-        accessible-role: none;
+        accessible-role: list-item;
+        accessible-label: game.title;
+        accessible-item-index: index;
+        accessible-item-selectable: true;
+        accessible-item-selected: index == root.selected-index;
+        accessible-action-default => { root.selected(index); }
     }
     input := TouchArea {
         property <int> start-index;
@@ -247,8 +283,9 @@ component LogoPath inherits Rectangle {
         pointer-event(event) => {
             if event.kind == PointerEventKind.down { root.pointer-used(); self.start-index = root.selected-index; self.dragged = false; self.suppress-click = false; root.drag-progress = 0; }
             if event.kind == PointerEventKind.up && self.dragged {
-                root.selected(Math.mod(self.start-index + round(root.drag-progress) + root.games.length * 1000, root.games.length));
+                let target_index = Math.mod(self.start-index + round(root.drag-progress) + root.games.length * 1000, root.games.length);
                 root.drag-progress = 0;
+                root.selected(target_index);
                 self.dragged = false;
                 self.suppress-click = true;
             }
@@ -287,6 +324,7 @@ component DockButton inherits Rectangle {
     in property <length> icon-size: 28px;
     in property <length> text-size: 13px;
     in property <string> trailing-text;
+    in property <bool> content-left-aligned: false;
     in property <string> previous-letter;
     in property <string> next-letter;
     in property <string> corner-shortcut;
@@ -316,8 +354,8 @@ component DockButton inherits Rectangle {
         height: root.height;
         border-radius: root.button-radius;
         border-width: root.plain ? (root.has-focus ? 2px : 0px) : (root.has-focus ? 2px : 1px);
-        border-color: root.has-focus || root.checked || root.primary ? Theme.accent : root.danger ? #b6535d : Theme.text.with-alpha(0.22);
-        background: root.plain ? transparent : root.primary ? Theme.accent : root.danger ? (Theme.dark ? #63363b : #f4dfe1) : root.checked ? Theme.accent.with-alpha(0.2) : Theme.text.with-alpha(touch.pressed ? 0.16 : root.has-focus ? 0.12 : touch.has-hover ? 0.09 : 0.06);
+        border-color: root.has-focus || root.checked || root.primary ? Theme.accent : root.danger ? #b6535d : Theme.accent.with-alpha(0.42);
+        background: root.plain ? transparent : root.primary ? Theme.accent : root.danger ? (Theme.dark ? #63363b : #f4dfe1) : root.checked ? Theme.accent.with-alpha(0.28) : Theme.accent.with-alpha(touch.pressed ? 0.42 : root.has-focus ? 0.32 : touch.has-hover ? 0.25 : 0.18);
     }
     if root.corner-shortcut != "": Rectangle {
         x: root.shortcut-right ? root.width - self.width - 3px : 3px;
@@ -333,10 +371,10 @@ component DockButton inherits Rectangle {
     HorizontalLayout {
         y: root.corner-shortcut == "" ? 0px : 8px;
         height: root.corner-shortcut == "" ? root.height : root.height - 8px;
-        alignment: root.trailing-text == "" ? LayoutAlignment.center : LayoutAlignment.stretch;
+        alignment: root.content-left-aligned ? start : root.trailing-text == "" ? LayoutAlignment.center : LayoutAlignment.stretch;
         spacing: 8px;
-        padding-left: root.trailing-text == "" ? root.content-padding : 16px;
-        padding-right: root.trailing-text == "" ? root.content-padding : 16px;
+        padding-left: root.content-left-aligned || root.trailing-text != "" ? 16px : root.content-padding;
+        padding-right: root.content-left-aligned || root.trailing-text != "" ? 16px : root.content-padding;
         if root.icon.width > 0: Image { width: root.icon-size; source: root.icon; image-fit: contain; }
         if root.previous-letter != "": Text { text: root.previous-letter; font-size: 11px; color: root.foreground; opacity: 0.56; vertical-alignment: center; }
         Text { text: root.text; font-size: root.text-size; font-weight: 600; color: root.foreground; vertical-alignment: center; overflow: elide; }
@@ -360,6 +398,7 @@ component DockButton inherits Rectangle {
 component RadioOption inherits DockButton {
     in property <string> option-label;
     in property <bool> selected;
+    in property <bool> button-style: true;
     in property <int> editor-focus-index: -1;
     in property <int> editor-focus-target: -1;
     in property <int> editor-focus-serial;
@@ -374,8 +413,9 @@ component RadioOption inherits DockButton {
     accessible-label: root.option-label;
     accessible-checkable: true;
     accessible-checked: root.selected;
-    plain: true;
+    plain: !root.button-style;
     checked: root.selected;
+    content-left-aligned: root.button-style;
     foreground: root.selected ? Theme.accent : Theme.text;
     button-radius: 8px;
     content-padding: 6px;
@@ -392,10 +432,43 @@ component RadioOption inherits DockButton {
     }
 }
 
+component ThemePaletteCard inherits Rectangle {
+    in property <string> theme-id;
+    in property <string> title;
+    in property <bool> selected;
+    callback chosen();
+    height: 78px;
+    background: transparent;
+    Rectangle {
+        width: parent.width; height: parent.height;
+        background: root.selected ? Theme.accent.with-alpha(0.12) : Theme.surface;
+        border-width: root.selected ? 2px : 1px;
+        border-color: root.selected ? Theme.accent : Theme.text.with-alpha(0.16);
+        border-radius: 8px;
+    }
+    VerticalLayout {
+        x: 8px; y: 5px; width: parent.width - 16px; height: parent.height - 10px; spacing: 6px;
+        Text { text: root.title; color: root.selected ? Theme.accent : Theme.text; font-weight: 600; overflow: elide; }
+        HorizontalLayout {
+            height: 34px; spacing: 4px;
+            for color-index in [0, 1, 2]: Rectangle {
+                horizontal-stretch: 1; background: Theme.palette-color(root.theme-id, color-index); border-radius: 5px;
+            }
+        }
+    }
+    DockButton {
+        width: parent.width; height: parent.height; text: ""; label: root.title;
+        accessible-role: radio-button; accessible-checkable: true; accessible-checked: root.selected;
+        checked: root.selected; plain: true; button-radius: 8px; content-padding: 0px;
+        clicked => { root.chosen(); }
+    }
+}
+
 component RadioOptions inherits GridLayout {
     in property <[string]> options: [];
     in property <int> selected-index: 0;
     in property <bool> horizontal: false;
+    in property <bool> button-style: true;
     in property <int> editor-focus-index: -1;
     in property <int> editor-focus-target: -1;
     in property <int> editor-focus-serial;
@@ -409,6 +482,7 @@ component RadioOptions inherits GridLayout {
         col: root.horizontal ? index : 0;
         option-label: option;
         selected: index == root.selected-index;
+        button-style: root.button-style;
         horizontal-stretch: root.horizontal ? 0 : 1;
         editor-focus-index: root.editor-focus-index;
         editor-focus-target: root.editor-focus-target;
@@ -499,6 +573,87 @@ component LibraryField inherits LineEdit {
             return accept;
         }
         reject
+    }
+}
+
+component ToolbarSearchField inherits Rectangle {
+    in-out property <string> model-text;
+    in property <string> placeholder-text;
+    out property <bool> has-focus: entry.has-focus;
+    callback updated(string);
+    private property <bool> keyboard-open: KeyboardDraft.visible;
+    private property <bool> editing-draft;
+
+    accessible-role: text-input;
+    accessible-label: root.placeholder-text;
+    accessible-value <=> entry.text;
+    accessible-placeholder-text: root.placeholder-text;
+    accessible-action-set-value(value) => { entry.text = value; root.edit(value); }
+    accessible-action-set-selection-offsets(anchor, focus) => { entry.set-selection-offsets(anchor, focus); }
+    forward-focus: entry;
+    height: 44px;
+    border-radius: 10px;
+    border-width: root.has-focus ? 2px : 1px;
+    border-color: root.has-focus ? Theme.accent : Theme.text.with-alpha(0.22);
+    background: Theme.text.with-alpha(root.has-focus ? 0.12 : 0.06);
+
+    public function edit(value: string) {
+        if root.editing-draft { KeyboardDraft.preview = value; }
+        else { root.model-text = value; root.updated(value); }
+    }
+
+    init => { entry.text = root.model-text; }
+    changed model-text => { if !root.editing-draft && entry.text != root.model-text { entry.text = root.model-text; } }
+    changed keyboard-open => {
+        if root.keyboard-open && root.has-focus {
+            root.editing-draft = true;
+            KeyboardDraft.preview = entry.text;
+            KeyboardDraft.secret = false;
+            KeyboardDraft.multiline = false;
+        } else if !root.keyboard-open && root.editing-draft {
+            root.editing-draft = false;
+            if KeyboardDraft.commit {
+                root.model-text = entry.text;
+                root.updated(entry.text);
+            } else { entry.text = root.model-text; }
+            KeyboardDraft.preview = "";
+        }
+    }
+
+    TouchArea { clicked => { entry.focus(); } }
+    Text {
+        x: 12px; width: parent.width - 24px; height: parent.height;
+        text: entry.text == "" ? root.placeholder-text : "";
+        color: Theme.muted; font-size: 13px; vertical-alignment: center;
+        accessible-role: none;
+    }
+    ContextMenuArea {
+        width: parent.width; height: parent.height;
+        Menu {
+            if !entry.text.is-empty: MenuItem { title: @tr("Undo"); activated => { entry.undo(); } }
+            if !entry.text.is-empty: MenuItem { title: @tr("Redo"); activated => { entry.redo(); } }
+            if !entry.text.is-empty: MenuSeparator { }
+            MenuItem { title: @tr("Cut"); enabled: entry.has-selection; activated => { entry.cut(); } }
+            MenuItem { title: @tr("Copy"); enabled: entry.has-selection; activated => { entry.copy(); } }
+            MenuItem { title: @tr("Paste"); activated => { entry.paste(); } }
+            if !entry.text.is-empty: MenuItem { title: @tr("Select All"); activated => { entry.select-all(); } }
+        }
+        entry := TextInput {
+            x: 12px; width: parent.width - 24px; height: parent.height;
+            font-size: 13px; color: Theme.text;
+            vertical-alignment: center; accessible-role: none;
+            edited => { root.edit(self.text); }
+            key-pressed(event) => {
+                if root.editing-draft && (event.text == Key.Escape || event.text == Key.Tab || (event.text == Key.Return && !KeyboardDraft.multiline) || (event.modifiers.control && event.text == "s")) {
+                    if event.text != Key.Tab {
+                        KeyboardDraft.commit = event.text != Key.Escape;
+                        KeyboardDraft.visible = false;
+                    }
+                    return accept;
+                }
+                reject
+            }
+        }
     }
 }
 
@@ -630,6 +785,10 @@ component SettingGroup inherits Rectangle {
         width: parent.width; height: parent.height;
         focus-on-click: false;
         focus-on-tab-navigation: false;
+        TouchArea {
+            width: parent.width; height: root.expanded ? (root.flat ? 36px : 64px) : parent.height;
+            clicked => { heading.focus(); root.expanded = !root.expanded; }
+        }
         capture-key-pressed(event) => {
             if root.navigation-enabled && root.navigation-column >= 0 && (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
                 root.spatial-navigation(root.navigation-column, root.navigation-focus-y, event.text == Key.LeftArrow ? "left" : "right");
@@ -776,9 +935,14 @@ component CoverGrid inherits Rectangle {
         y: (self.row-index - root.scroll-row) * root.cell-height;
         width: root.cell-width;
         height: root.cell-height;
+        animate x, y, width, height { duration: 220ms; easing: ease-in-out; }
         background: transparent;
         Rectangle {
-            x: 8px; y: 6px; width: parent.width - 16px; height: parent.height - 12px;
+            x: index == root.selected-index ? 4px : 8px;
+            y: index == root.selected-index ? 2px : 6px;
+            width: parent.width - 2 * self.x; height: parent.height - 2 * self.y;
+            animate x, y, width, height, border-width, border-radius { duration: 180ms; easing: ease-in-out; }
+            animate border-color { duration: 180ms; easing: ease-in-out; }
             background: Theme.surface.with-alpha(0.86);
             border-radius: index == root.selected-index && root.ring-enabled ? root.ring-radius * 1px : root.cover-radius * 1px;
             border-width: index == root.selected-index ? (root.ring-enabled ? root.ring-width * 1px : 0px) : 1px;
@@ -822,6 +986,20 @@ export component ListWindow inherits Window {
 
     in-out property <[GameRow]> games: [];
     in-out property <string> library-layout: "list";
+    in-out property <bool> show-last-played-widget: true;
+    in property <[RecentGameRow]> recent-games: [];
+    in property <[PrefixProfileRow]> umu-prefix-profiles: [];
+    in property <[UmuProfileGameRow]> umu-profile-games: [];
+    in property <[string]> umu-proton-options: [];
+    in-out property <string> umu-default-prefix-profile: "";
+    in-out property <string> umu-expanded-profile-id: "";
+    in-out property <string> umu-default-proton-path: "";
+    in-out property <int> umu-default-proton-index: 0;
+    in-out property <string> umu-profile-edit-id: "";
+    in-out property <string> umu-profile-edit-name: "";
+    in-out property <string> umu-profile-edit-path: "";
+    in-out property <bool> umu-profile-default-checked: false;
+    in-out property <string> umu-proton-choice: "";
     in-out property <int> grid-page-size: 10;
     in-out property <int> grid-zoom: 100;
     in-out property <bool> grid-minimal: false;
@@ -832,6 +1010,7 @@ export component ListWindow inherits Window {
     in-out property <string> grid-cover-format: "portrait";
     in-out property <int> grid-cover-radius: 12;
     in-out property <bool> grid-launcher-details: true;
+    in-out property <bool> grid-show-game-information: true;
     in-out property <bool> grid-ring-enabled: true;
     in-out property <string> grid-ring-color-text: "#ffffff";
     in-out property <color> grid-ring-color: #ffffff;
@@ -842,12 +1021,21 @@ export component ListWindow inherits Window {
     in-out property <image> selected-background-image;
     out property <int> background-width: max(1, round(root.width / 1px));
     out property <int> background-height: max(1, round(root.height / 1px));
-    in property <[image]> category-icons;
     in-out property <[string]> categories: [];
     in-out property <[string]> letters: [];
     in-out property <int> category-index: 0;
     in-out property <int> letter-index: 0;
     in-out property <int> selected-index: 0;
+    private property <bool> selection-content-visible: true;
+    private property <bool> selection-transition-pending: false;
+    selection-transition-timer := Timer {
+        interval: 60ms;
+        running: root.selection-transition-pending;
+        triggered() => {
+            root.selection-transition-pending = false;
+            root.selection-content-visible = true;
+        }
+    }
     in-out property <int> visible-image-radius: 0;
     in-out property <bool> suspend-selection-updates: false;
     in-out property <bool> showing-settings: false;
@@ -881,13 +1069,26 @@ export component ListWindow inherits Window {
             root.settings-focus-target = -1;
             root.settings-focused-slider = -1;
             root.settings-slider-adjusting = false;
+        } else if root.settings-section == 5 {
+            root.connectivity-loaded = false;
+            root.connectivity-busy = true;
+            root.connectivity-error = "";
+            root.refresh-connectivity();
         }
     }
     changed settings-section => {
         root.settings-focus-target = -1;
         root.settings-focused-slider = -1;
+        if root.showing-settings && root.settings-section == 5 {
+            root.connectivity-loaded = false;
+            root.connectivity-busy = true;
+            root.connectivity-error = "";
+            root.refresh-connectivity();
+        }
     }
     in-out property <int> category-edit-index: 1;
+    in-out property <int> category-default-index: 0;
+    in-out property <string> category-default-selection;
     in-out property <string> primary-category;
     in-out property <string> member-query;
     in property <[CategoryMember]> category-members;
@@ -897,14 +1098,19 @@ export component ListWindow inherits Window {
     in-out property <bool> icon-busy;
     in-out property <bool> picking-category-icon;
     in-out property <[string]> icon-results;
+    in-out property <[image]> icon-result-icons;
     out property <string> managed-category: root.category-edit-index > 0 && root.category-edit-index < root.categories.length ? root.categories[root.category-edit-index] : "";
     callback refresh-members();
     callback search-icons();
     callback choose-icon(int);
     changed managed-category => { root.confirming-category-delete = false; root.refresh-members(); }
     changed member-query => { root.refresh-members(); }
-    changed icon-query => { root.icon-results = []; }
-    changed icon-provider => { root.icon-results = []; }
+    changed icon-query => { root.icon-results = []; root.icon-result-icons = []; }
+    changed icon-provider => {
+        root.icon-results = [];
+        root.icon-result-icons = [];
+        if root.icon-provider == "estante" { root.icon-query = ""; root.search-icons(); }
+    }
     public function close-artwork-browser() {
         root.artwork-browsing = false;
         if root.picking-category-icon {
@@ -968,6 +1174,7 @@ export component ListWindow inherits Window {
     in-out property <string> controller-type: "xbox";
     in-out property <string> onscreen-keyboard: "auto";
     in-out property <string> language: "system";
+    in-out property <string> date-format: "dmy";
     in property <string> system-language: "en";
     in-out property <bool> keyboard-fallback: true;
     in-out property <bool> update-checking: false;
@@ -995,6 +1202,8 @@ export component ListWindow inherits Window {
     in-out property <int> blur: 0;
     in-out property <bool> minimal: false;
     in-out property <string> color-theme <=> Theme.color-theme;
+    private property <[string]> color-theme-ids: ["default", "combination-176", "combination-143", "combination-189", "combination-181", "combination-178", "combination-165", "combination-224", "combination-213", "combination-139", "combination-142", "combination-144", "combination-164", "combination-229", "combination-125"];
+    private property <[string]> color-theme-names: [root.localize("Predeterminado", "Default"), root.localize("Combinación 176", "Combination 176"), root.localize("Combinación 143", "Combination 143"), root.localize("Combinación 189", "Combination 189"), root.localize("Combinación 181", "Combination 181"), root.localize("Combinación 178", "Combination 178"), root.localize("Combinación 165", "Combination 165"), root.localize("Combinación 224", "Combination 224"), root.localize("Combinación 213", "Combination 213"), root.localize("Combinación 139", "Combination 139"), root.localize("Combinación 142", "Combination 142"), root.localize("Combinación 144", "Combination 144"), root.localize("Combinación 164", "Combination 164"), root.localize("Combinación 229", "Combination 229"), root.localize("Combinación 125", "Combination 125")];
     in-out property <bool> pastel-theme <=> Theme.pastel;
     in-out property <bool> launcher-details: true;
     in-out property <bool> show-game-information: true;
@@ -1026,9 +1235,24 @@ export component ListWindow inherits Window {
     in-out property <string> edit-path: "";
     in-out property <string> edit-arguments: "";
     in-out property <string> edit-cwd: "";
+    in-out property <string> edit-umu-proton-path: "";
+    in-out property <[string]> edit-umu-proton-options: [];
+    in-out property <[string]> edit-umu-proton-paths: [];
+    in-out property <string> edit-umu-prefix-profile: "";
+    in-out property <string> edit-umu-prefix-path: "";
+    in-out property <bool> edit-umu-mangohud: false;
+    in-out property <bool> edit-umu-gamemode: false;
+    in-out property <bool> edit-umu-wayland-driver: false;
+    in-out property <string> edit-umu-pre-launch-script: "";
+    in-out property <string> edit-umu-post-launch-script: "";
     in-out property <string> edit-cover: "";
     in-out property <string> edit-square-cover: "";
     in-out property <image> edit-cover-preview;
+    in-out property <int> square-crop-position: 50;
+    in-out property <int> square-crop-preview-serial: 0;
+    in-out property <int> square-crop-operation-serial: 0;
+    in-out property <bool> square-cover-cropping: false;
+    in-out property <image> square-crop-preview;
     in-out property <string> edit-logo: "";
     in-out property <string> edit-banner: "";
     in-out property <image> edit-banner-preview;
@@ -1048,6 +1272,7 @@ export component ListWindow inherits Window {
     }
     changed list-side => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } root.request-settings-autosave(); }
     changed library-layout => { root.library-layout-changed(); }
+    changed show-last-played-widget => { root.request-settings-autosave(); }
     changed grid-page-size => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } root.request-settings-autosave(); }
     changed grid-zoom => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } root.request-settings-autosave(); }
     changed grid-minimal => { root.request-settings-autosave(); }
@@ -1058,6 +1283,7 @@ export component ListWindow inherits Window {
     changed grid-cover-format => { root.request-settings-autosave(); }
     changed grid-cover-radius => { root.request-settings-autosave(); }
     changed grid-launcher-details => { root.request-settings-autosave(); }
+    changed grid-show-game-information => { root.request-settings-autosave(); }
     changed grid-ring-enabled => { root.request-settings-autosave(); }
     changed grid-ring-color-text => { root.request-settings-autosave(); }
     changed grid-ring-width => { root.request-settings-autosave(); }
@@ -1078,6 +1304,7 @@ export component ListWindow inherits Window {
     changed controller-type => { root.request-settings-autosave(); }
     changed onscreen-keyboard => { root.request-settings-autosave(); }
     changed language => { root.request-settings-autosave(); }
+    changed date-format => { root.request-settings-autosave(); root.refresh-status-date(); }
     changed keyboard-fallback => { root.request-settings-autosave(); }
     changed check-updates-on-start => { root.request-settings-autosave(); }
     changed steamgriddb-key => { root.request-settings-autosave(); }
@@ -1125,8 +1352,18 @@ export component ListWindow inherits Window {
     changed edit-path => { root.request-game-autosave(); }
     changed edit-arguments => { root.request-game-autosave(); }
     changed edit-cwd => { root.request-game-autosave(); }
+    changed edit-umu-proton-path => { root.request-game-autosave(); }
+    changed edit-umu-prefix-profile => { root.request-game-autosave(); }
+    changed edit-umu-prefix-path => { root.request-game-autosave(); }
+    changed edit-umu-mangohud => { root.request-game-autosave(); }
+    changed edit-umu-gamemode => { root.request-game-autosave(); }
+    changed edit-umu-wayland-driver => { root.request-game-autosave(); }
+    changed edit-umu-pre-launch-script => { root.request-game-autosave(); }
+    changed edit-umu-post-launch-script => { root.request-game-autosave(); }
     changed edit-cover => { root.request-game-autosave(); root.request-editor-image-preview("cover", root.edit-cover != "" ? root.edit-cover : root.edit-square-cover); }
     changed edit-square-cover => { root.request-game-autosave(); root.request-editor-image-preview("cover", root.edit-cover != "" ? root.edit-cover : root.edit-square-cover); }
+    changed square-crop-position => { if root.editor-page == "square-crop" { root.request-square-crop-preview(root.edit-cover, root.square-crop-position); } }
+    changed edit-id => { root.square-crop-operation-serial += 1; root.square-cover-cropping = false; }
     changed edit-logo => { root.request-game-autosave(); }
     changed edit-banner => { root.request-game-autosave(); root.request-editor-image-preview("banner", root.edit-banner); }
     changed edit-secondary-background => { root.request-game-autosave(); root.request-editor-image-preview("banner_secondary", root.edit-secondary-background); }
@@ -1157,22 +1394,68 @@ export component ListWindow inherits Window {
     in-out property <string> artwork-field: "cover";
     in-out property <string> artwork-provider: "steamgriddb";
     in-out property <[ArtworkRow]> artwork-results: [];
+    in-out property <int> artwork-page: 1;
+    in-out property <int> artwork-last-page: 1;
+    in-out property <bool> artwork-page-loading: false;
     in-out property <int> artwork-results-focus-index: -1;
     in-out property <int> artwork-results-focus-serial: 0;
     in-out property <int> artwork-query-focus-serial: 0;
     out property <int> artwork-result-columns: root.artwork-provider == "wikidata" || root.artwork-provider == "steam-metadata" ? 1 : 2;
     in-out property <string> new-title: "";
+    in-out property <[EditCategory]> new-game-category-choices: [];
     in-out property <string> new-path: "";
     in-out property <string> new-arguments: "";
     in-out property <string> new-cwd: "";
+    in-out property <string> new-umu-proton-path: "";
+    in-out property <[string]> umu-proton-paths: [];
+    in-out property <int> edit-umu-proton-index: 0;
+    in-out property <int> new-umu-proton-index: 0;
+    in-out property <string> new-umu-prefix-profile: "";
+    in-out property <string> new-umu-prefix-path: "";
+    in-out property <bool> new-umu-mangohud: false;
+    in-out property <bool> new-umu-gamemode: false;
+    in-out property <bool> new-umu-wayland-driver: false;
+    in-out property <string> new-umu-pre-launch-script: "";
+    in-out property <string> new-umu-post-launch-script: "";
+    in-out property <string> umu-directory-picker-target: "";
+    in-out property <bool> new-game-use-umu: false;
+    in-out property <int> new-game-step: 0;
     in-out property <bool> focus-library-request: false;
     in-out property <string> session-title: "";
     in-out property <string> session-id: "";
     in-out property <int> remove-focus-index: 0;
     in-out property <image> session-cover;
     in-out property <bool> editor-focus-request: false;
-    property <bool> game-side-sheet: root.showing-editor || root.showing-activity || (root.showing-artwork && !root.picking-category-icon);
-    out property <bool> library-active: !root.showing-settings && !root.showing-editor && !root.showing-add-game && !root.showing-artwork && !root.showing-activity && !root.keyboard-visible && !root.launching-game && !root.game-session-active;
+    property <string> current-panel-kind:
+        root.showing-settings && !root.showing-artwork ? "settings" :
+        root.showing-add-game && !root.showing-artwork ? "add-game" :
+        root.showing-activity ? "activity" :
+        root.showing-artwork ? (root.picking-category-icon ? "artwork-modal" : root.artwork-browsing ? "artwork-wide" : "artwork") :
+        root.showing-editor ? "editor" : "";
+    private property <string> last-panel-kind: "";
+    private property <string> closing-panel-kind: "";
+    private property <bool> panel-close-pending: false;
+    property <bool> game-side-sheet: root.current-panel-kind != "artwork-modal" && root.closing-panel-kind != "artwork-modal";
+    changed current-panel-kind => {
+        if root.current-panel-kind != "" {
+            root.closing-panel-kind = "";
+            root.panel-close-pending = false;
+            root.last-panel-kind = root.current-panel-kind;
+        } else if root.last-panel-kind != "" {
+            root.closing-panel-kind = root.last-panel-kind;
+            root.last-panel-kind = "";
+            root.panel-close-pending = true;
+        }
+    }
+    Timer {
+        interval: 180ms;
+        running: root.panel-close-pending;
+        triggered() => {
+            root.panel-close-pending = false;
+            root.closing-panel-kind = "";
+        }
+    }
+    out property <bool> library-active: !root.showing-settings && !root.showing-editor && !root.showing-add-game && !root.showing-artwork && !root.showing-activity && root.closing-panel-kind == "" && !root.keyboard-visible && !root.launching-game && !root.game-session-active;
     in-out property <bool> focus-search-request: false;
     in-out property <bool> keyboard-visible <=> KeyboardDraft.visible;
     out property <bool> keyboard-multiline: KeyboardDraft.multiline;
@@ -1180,6 +1463,33 @@ export component ListWindow inherits Window {
     in-out property <bool> gamepad-toolbar-focus: false;
     in-out property <int> gamepad-toolbar-index: 0;
     in-out property <bool> controller-input-active: false;
+    in property <string> status-time: "";
+    in property <string> status-date: "";
+    in property <bool> battery-present: false;
+    in property <int> battery-percentage: 0;
+    in property <bool> battery-charging: false;
+    in property <bool> battery-full: false;
+    in-out property <bool> connectivity-loaded: false;
+    in-out property <bool> connectivity-busy: false;
+    in-out property <string> connectivity-error: "";
+    in property <bool> wifi-available: false;
+    in property <bool> wifi-hardware-enabled: false;
+    in property <bool> wifi-enabled: false;
+    in property <bool> wifi-connected: false;
+    in property <bool> bluetooth-available: false;
+    in property <bool> bluetooth-enabled: false;
+    in property <bool> bluetooth-discoverable: false;
+    in property <bool> bluetooth-pairable: false;
+    in property <[BluetoothDevice]> bluetooth-devices: [];
+    in-out property <bool> bluetooth-scanning: false;
+    callback refresh-status-date();
+    callback refresh-connectivity();
+    callback set-wifi-enabled(bool);
+    callback set-bluetooth-enabled(bool);
+    callback scan-bluetooth();
+    callback set-bluetooth-discoverable(bool);
+    callback set-bluetooth-pairable(bool);
+    callback bluetooth-device-action(string, string);
     out property <string> settings-input-hint: root.settings-navigation-hint();
     in-out property <int> keyboard-row: 1;
     in-out property <int> keyboard-column: 0;
@@ -1192,12 +1502,10 @@ export component ListWindow inherits Window {
     in-out property <[string]> keyboard-keys-4: root.keyboard-symbols ? ["'", "\"", "`", "©", "®", "™", "…", "°", "§"] : root.keyboard-uppercase ? ["Á", "É", "Í", "Ó", "Ú", "Ü", "Ñ", "¿", "¡"] : ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"];
     in property <[string]> launcher-states: ["checking", "checking", "checking"];
     private property <[string]> launcher-names: ["Steam", "Faugus", "Heroic"];
-    // shortcut: this width mirrors the fixed toolbar items; update it when buttons change.
+    // Keep the search centered without overlapping the fixed left controls.
     private property <length> toolbar-natural-width:
-        408px + (root.width >= 1200px ? 74px : 0px) + search_input.width
-        + (root.width < 1000px ? 128px : 164px)
-        + root.launcher-names.length * 18px + 132px
-        + (11 + root.launcher-names.length) * 4px;
+        max(920px + search_input.width,
+            200px + (root.width >= 1200px ? 74px : 0px) + search_input.width + 176px + 28px);
     callback operate-launcher(int);
     pure function launcher-status(state: string) -> string {
         return state == "open" ? root.localize("Abierto", "Open") : state == "closed" ? root.localize("Cerrado", "Closed") : state == "opening" ? root.localize("Abriendo…", "Opening…") : state == "closing" ? root.localize("Cerrando…", "Closing…") : state == "timeout" ? root.localize("Tiempo de espera agotado", "Timed out") : state == "error" ? root.localize("Error", "Error") : root.localize("Comprobando…", "Checking…");
@@ -1220,21 +1528,24 @@ export component ListWindow inherits Window {
 
     pure function button-icon(action: string) -> image {
         if root.controller-type == "sony" {
-            return action == "play" ? @image-url("../../qt_app/assets/controller/sony/square.svg")
-                : action == "edit" ? @image-url("../../qt_app/assets/controller/sony/triangle.svg")
-                : action == "back" ? @image-url("../../qt_app/assets/controller/sony/circle.svg")
-                : @image-url("../../qt_app/assets/controller/sony/options.svg");
+            return action == "play" ? @image-url("../../assets/controller/sony/square.svg")
+                : action == "edit" ? @image-url("../../assets/controller/sony/triangle.svg")
+                : action == "recent" ? @image-url("../../assets/controller/sony/circle.svg")
+                : action == "back" ? @image-url("../../assets/controller/sony/circle.svg")
+                : @image-url("../../assets/controller/sony/options.svg");
         }
         if root.controller-type == "nintendo" {
-            return action == "play" ? @image-url("../../qt_app/assets/controller/nintendo/Y.svg")
-                : action == "edit" ? @image-url("../../qt_app/assets/controller/nintendo/X.svg")
-                : action == "back" ? @image-url("../../qt_app/assets/controller/nintendo/A.svg")
-                : @image-url("../../qt_app/assets/controller/nintendo/plus.svg");
+            return action == "play" ? @image-url("../../assets/controller/nintendo/Y.svg")
+                : action == "edit" ? @image-url("../../assets/controller/nintendo/X.svg")
+                : action == "recent" ? @image-url("../../assets/controller/nintendo/B.svg")
+                : action == "back" ? @image-url("../../assets/controller/nintendo/A.svg")
+                : @image-url("../../assets/controller/nintendo/plus.svg");
         }
-        return action == "play" ? @image-url("../../qt_app/assets/controller/xbox/X.svg")
-            : action == "edit" ? @image-url("../../qt_app/assets/controller/xbox/Y.svg")
-            : action == "back" ? @image-url("../../qt_app/assets/controller/xbox/B.svg")
-            : @image-url("../../qt_app/assets/controller/xbox/menu.svg");
+        return action == "play" ? @image-url("../../assets/controller/xbox/X.svg")
+            : action == "edit" ? @image-url("../../assets/controller/xbox/Y.svg")
+            : action == "recent" ? @image-url("../../assets/controller/xbox/B.svg")
+            : action == "back" ? @image-url("../../assets/controller/xbox/B.svg")
+            : @image-url("../../assets/controller/xbox/menu.svg");
     }
     pure function settings-navigation-hint() -> string {
         if !root.controller-input-active {
@@ -1254,6 +1565,20 @@ export component ListWindow inherits Window {
     pure function choice-label(spanish: string, english: string, selected: bool) -> string {
         return (selected ? "✓ " : "") + root.localize(spanish, english);
     }
+    public function begin-umu-directory-picker(target: string) {
+        root.umu-directory-picker-target = target;
+        root.picking-category-icon = false;
+        root.artwork-browsing = true;
+        root.showing-artwork = true;
+        root.artwork-browser-toolbar-focus-index = 3;
+        root.artwork-browser-toolbar-focus-serial += 1;
+        root.browse-artwork-folder(root.artwork-home);
+    }
+    public function cancel-umu-directory-picker() {
+        root.umu-directory-picker-target = "";
+        root.artwork-browsing = false;
+        root.showing-artwork = false;
+    }
     public function focus-library() {
         root.gamepad-toolbar-focus = false;
         root.text-input-focused = false;
@@ -1264,7 +1589,7 @@ export component ListWindow inherits Window {
     }
     public function focus-settings-content() {
         if root.settings-section == 3 { root.settings-content-focus-request += 1; }
-        else if root.settings-section == 1 || root.settings-section == 4 { root.settings-focus-target = 0; root.settings-content-focus-request += 1; }
+        else if root.settings-section == 1 || root.settings-section == 4 || root.settings-section == 5 { root.settings-focus-target = 0; root.settings-content-focus-request += 1; }
         else { root.settings-focus-target = 0; }
     }
     public function clear-settings-focus-target() {
@@ -1273,7 +1598,7 @@ export component ListWindow inherits Window {
     public function focus-dock-entry() {
         if dock-play.enabled { dock-play.focus(); }
         else if dock-edit.enabled { dock-edit.focus(); }
-        else { dock-back.focus(); }
+        else { dock-add.focus(); }
     }
     public function update-settings-position(index: int, y: length) {
         if index == 0 { root.settings-row-y-0 = y; }
@@ -1332,29 +1657,29 @@ export component ListWindow inherits Window {
             root.settings-focus-target = 1;
         } else if root.settings-section == 3 && column == 1 && direction == "left" {
             root.settings-focus-target = 0;
+        } else if root.settings-section == 5 && column == 0 && direction == "right" {
+            root.settings-focus-target = 1;
+        } else if root.settings-section == 5 && column == 1 && direction == "left" {
+            root.settings-focus-target = 0;
         }
     }
     public function step-dock-focus(forward: bool) {
         let index = root.gamepad-toolbar-index;
         if forward {
             if index < 1 && dock-edit.enabled { dock-edit.focus(); }
-            else if index < 2 { dock-back.focus(); }
-            else if index < 3 { dock-settings.focus(); }
-            else if index < 4 && dock-alphabet.enabled { dock-alphabet.focus(); }
-            else if index < 5 { search_input.focus(); }
-            else if index < 6 { dock-category.focus(); }
-            else if index < 7 { dock-add.focus(); }
-            else if index < 8 { dock-tray.focus(); }
-            else if index < 9 { dock-quit.focus(); }
+            else if index < 2 { search_input.focus(); }
+            else if index < 3 && dock-alphabet.enabled { dock-alphabet.focus(); }
+            else if index < 4 { dock-add.focus(); }
+            else if index < 5 { dock-tray.focus(); }
+            else if index < 6 { dock-settings.focus(); }
+            else if index < 7 { dock-quit.focus(); }
             else if root.list-side == "right" { root.focus-library(); }
         } else {
-            if index > 8 { dock-tray.focus(); }
-            else if index > 7 { dock-add.focus(); }
-            else if index > 6 { dock-category.focus(); }
-            else if index > 5 { search_input.focus(); }
-            else if index > 4 && dock-alphabet.enabled { dock-alphabet.focus(); }
-            else if index > 3 { dock-settings.focus(); }
-            else if index > 2 { dock-back.focus(); }
+            if index > 6 { dock-settings.focus(); }
+            else if index > 5 { dock-tray.focus(); }
+            else if index > 4 { dock-add.focus(); }
+            else if index > 3 && dock-alphabet.enabled { dock-alphabet.focus(); }
+            else if index > 2 { search_input.focus(); }
             else if index > 1 && dock-edit.enabled { dock-edit.focus(); }
             else if index > 0 && dock-play.enabled { dock-play.focus(); }
             else if root.list-side == "left" { root.focus-library(); }
@@ -1375,6 +1700,7 @@ export component ListWindow inherits Window {
     callback ring-color-changed(string);
     callback grid-ring-color-changed(string);
     callback selection-changed(int);
+    callback open-recent-game(string);
     callback library-layout-changed();
     callback background-config-changed(string, int);
     callback begin-edit();
@@ -1383,11 +1709,21 @@ export component ListWindow inherits Window {
     callback save-game();
     callback game-draft-changed();
     callback edit-category-toggled(int, bool);
+    callback new-game-category-toggled(int, bool);
     callback add-game();
+    callback update-new-umu-prefix-path(string, string);
+    callback choose-umu-proton();
+    callback choose-new-umu-proton();
+    callback save-umu-profile(string, string, string, bool);
+    callback delete-umu-profile(string);
+    callback save-umu-default-proton(string);
+    callback edit-umu-profile-game(string);
+    callback choose-umu-directory();
+    callback run-umu-prefix-tool(string, string);
     callback remove-game();
     callback erase-last-character();
     callback type-key(string);
-    callback search-artwork(string, string, string);
+    callback search-artwork(string, string, string, int);
     callback cancel-artwork-search();
     callback choose-artwork(int);
     callback import-artwork();
@@ -1400,6 +1736,8 @@ export component ListWindow inherits Window {
     callback clear-artwork(string);
     callback swap-edit-backgrounds();
     callback request-editor-image-preview(string, string);
+    callback request-square-crop-preview(string, int);
+    callback create-square-cover();
 
     pure function artwork-field-label(field: string) -> string {
         return field == "cover" ? root.localize("Carátula vertical", "Portrait cover")
@@ -1417,6 +1755,7 @@ export component ListWindow inherits Window {
     }
     pure function artwork-provider-label(provider: string) -> string {
         return provider == "steam" ? root.localize("Capturas de Steam", "Steam screenshots")
+            : provider == "wallhaven" ? "Wallhaven"
             : provider == "igdb" ? "IGDB"
             : provider == "wikidata" ? root.localize("Ficha Wikidata", "Wikidata metadata")
             : provider == "steam-metadata" ? root.localize("Datos de Steam", "Steam metadata")
@@ -1424,6 +1763,7 @@ export component ListWindow inherits Window {
     }
     pure function artwork-provider-value(label: string) -> string {
         return label == root.localize("Capturas de Steam", "Steam screenshots") ? "steam"
+            : label == "Wallhaven" ? "wallhaven"
             : label == "IGDB" ? "igdb"
             : label == root.localize("Ficha Wikidata", "Wikidata metadata") ? "wikidata"
             : label == root.localize("Datos de Steam", "Steam metadata") ? "steam-metadata"
@@ -1444,9 +1784,21 @@ export component ListWindow inherits Window {
         root.showing-editor = false;
         root.showing-artwork = true;
     }
+    function open-square-crop() {
+        if root.edit-cover == "" { return; }
+        root.square-crop-operation-serial += 1;
+        root.square-cover-cropping = false;
+        root.square-crop-position = 50;
+        root.editor-page = "square-crop";
+        root.request-square-crop-preview(root.edit-cover, 50);
+    }
     function invalidate-artwork() {
         root.artwork-request-serial += 1;
         root.artwork-results = [];
+        root.artwork-page = 1;
+        root.artwork-last-page = 1;
+        root.artwork-page-loading = false;
+        if root.artwork-navigation-target == 12 { root.artwork-navigation-target = 11; root.artwork-navigation-serial += 1; }
         root.cancel-artwork-search();
         if !root.showing-artwork { root.artwork-importing = false; }
     }
@@ -1467,10 +1819,18 @@ export component ListWindow inherits Window {
         }
     }
     changed artwork-provider => { root.invalidate-artwork(); }
-    changed artwork-field => { root.invalidate-artwork(); }
-    changed artwork-query => { root.invalidate-artwork(); }
-    changed artwork-game-id => { root.invalidate-artwork(); }
-    changed selected-index => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } }
+    changed artwork-field => {
+        if root.artwork-provider == "wallhaven" && root.artwork-field != "banner" && root.artwork-field != "banner_secondary" { root.artwork-provider = "steamgriddb"; }
+        root.invalidate-artwork();
+    }
+    changed artwork-query => { root.artwork-game-id = ""; root.invalidate-artwork(); }
+    changed selected-index => {
+        if root.library-active && root.games.length > 0 {
+            root.selection-content-visible = false;
+            root.selection-transition-pending = true;
+        }
+        if !root.suspend-selection-updates { root.selection-changed(root.selected-index); }
+    }
     changed games => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } }
     changed visible-image-radius => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } }
     changed width => { if !root.suspend-selection-updates { root.selection-changed(root.selected-index); } }
@@ -1492,6 +1852,40 @@ export component ListWindow inherits Window {
             root.editor-page = "overview";
             root.editor-focus-target = 0;
             root.editor-focus-serial += 1;
+        }
+    }
+    changed showing-add-game => {
+        if root.showing-add-game {
+            root.new-umu-prefix-profile = root.umu-default-prefix-profile;
+            root.new-umu-prefix-path = "";
+            root.new-umu-proton-index = root.umu-default-proton-index;
+            root.new-umu-proton-path = root.umu-default-proton-path;
+            root.new-umu-mangohud = false;
+            root.new-umu-gamemode = false;
+            root.new-umu-wayland-driver = false;
+            root.new-umu-pre-launch-script = "";
+            root.new-umu-post-launch-script = "";
+            root.new-game-use-umu = false;
+            root.new-game-step = 0;
+            root.new-title = "";
+            root.new-path = "";
+            root.new-arguments = "";
+            root.new-cwd = "";
+        }
+    }
+    changed new-title => {
+        if root.showing-add-game && root.new-game-use-umu {
+            root.update-new-umu-prefix-path(root.new-title, root.new-umu-prefix-profile);
+        }
+    }
+    changed new-umu-prefix-profile => {
+        if root.showing-add-game && root.new-game-use-umu && root.new-title != "" {
+            root.update-new-umu-prefix-path(root.new-title, root.new-umu-prefix-profile);
+        }
+    }
+    changed new-game-use-umu => {
+        if root.showing-add-game && root.new-game-use-umu && root.new-title != "" {
+            root.update-new-umu-prefix-path(root.new-title, root.new-umu-prefix-profile);
         }
     }
     changed editor-page => {
@@ -1517,6 +1911,10 @@ export component ListWindow inherits Window {
     changed focus-search-request => {
         if root.focus-search-request { search_input.focus(); root.focus-search-request = false; }
     }
+    function step-category(delta: int) {
+        let count = root.categories.length;
+        if count > 1 { root.category-changed(root.categories[Math.mod(root.category-index + delta + count, count)]); }
+    }
     function step-letter(delta: int) {
         if root.letters.length > 1 { root.letter-changed(root.letters[Math.mod(root.letter-index + delta + root.letters.length, root.letters.length)]); }
     }
@@ -1541,7 +1939,7 @@ export component ListWindow inherits Window {
         let column = Math.mod(local-index, columns);
         let row = floor(local-index / columns);
         let rows = max(1, ceil(page-items / columns));
-        if action == "down" && row + 1 >= rows { root.focus-dock-entry(); return; }
+        if action == "down" && row + 1 >= rows { return; }
         if action == "left" && column > 0 { root.selected-index -= 1; }
         else if action == "right" && column + 1 < columns && local-index + 1 < page-items { root.selected-index += 1; }
         else if action == "up" && row > 0 { root.selected-index -= columns; }
@@ -1701,6 +2099,12 @@ export component ListWindow inherits Window {
                         return accept;
                     }
                     if event.text == Key.DownArrow {
+                        if root.artwork-provider == "wallhaven" && root.artwork-page < root.artwork-last-page && root.artwork-results-focus-index + root.artwork-result-columns >= root.artwork-results.length {
+                            root.artwork-results-focus-index = -1;
+                            root.artwork-navigation-target = 12;
+                            root.artwork-navigation-serial += 1;
+                            return accept;
+                        }
                         root.artwork-results-focus-index = min(root.artwork-results-focus-index + root.artwork-result-columns, root.artwork-results.length - 1);
                         root.artwork-results-focus-serial += 1;
                         return accept;
@@ -1733,27 +2137,46 @@ export component ListWindow inherits Window {
                 }
                 if event.text == Key.LeftArrow { root.select-previous(); return accept; }
                 if event.text == Key.RightArrow { root.select-next(); return accept; }
-                if event.text == Key.Return { root.play-selected(); return accept; }
+                if event.text == " " && root.library-active && !root.gamepad-toolbar-focus && !root.text-input-focused {
+                    if root.games.length > 0 { root.play-selected(); }
+                    return accept;
+                }
+                if event.text == Key.Return && root.library-active && !root.gamepad-toolbar-focus && !root.text-input-focused {
+                    if root.games.length > 0 {
+                        if root.library-layout == "grid" {
+                            if root.grid-minimal { root.grid-minimal = false; }
+                        } else if root.minimal || !root.show-game-information {
+                            root.minimal = false;
+                            root.show-game-information = true;
+                        }
+                    }
+                    return accept;
+                }
                 reject
             }
         }
     Rectangle {
         width: root.width; height: root.height;
         background: Theme.window;
-        Image { width: parent.width; height: parent.height; source: root.selected-background-image; image-fit: cover; }
+        Image {
+            width: parent.width; height: parent.height;
+            source: root.selected-background-image; image-fit: cover;
+            opacity: root.selection-content-visible ? 1 : 0;
+            animate opacity { duration: root.selection-content-visible ? 140ms : 60ms; easing: ease-in-out; }
+        }
         Rectangle { width: parent.width; height: parent.height; background: #000; opacity: root.selected-background-image.width > 0 ? (root.library-layout == "grid" ? root.grid-dim : root.dim) / 100 : 0; }
         Rectangle { width: parent.width; height: parent.height; background: @linear-gradient(180deg, #00000061 0%, #0000002e 45%, #000000e6 100%); }
         LogoPath {
-            visible: root.library-layout != "grid";
+            visible: root.library-layout == "list";
             x: root.list-side == "right" ? root.width * 0.65 : root.side-library ? 0px : (root.width - self.width) / 2;
             y: root.side-library ? root.body-top : root.body-top + root.body-height * (root.list-side == "top" ? 0.175 : 0.825) - self.height / 2;
             width: root.side-library ? root.width * 0.35 : min(2200px, root.width - 40px);
             height: root.side-library ? root.body-height : max(80px, root.body-height * 0.48 - 24px);
-            games: root.games; visible-game-indices: root.visible-game-indices; selected-index: root.selected-index; side: root.list-side;
+            games: root.games; selected-index: root.selected-index; side: root.list-side;
             accessible-name: root.localize("Lista de juegos", "Game list");
             zoom: root.list-artwork-scale; focus-zoom: root.focus-zoom; cover-radius: root.list-artwork-radius;
             ring-enabled: root.ring-enabled; ring-color: root.ring-color; ring-width: root.ring-width; ring-radius: root.ring-radius;
-            visible-radius-changed(radius) => { root.visible-image-radius = radius; }
+            visible-radius-changed(radius) => { if root.library-layout == "list" { root.visible-image-radius = radius; } }
             pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; }
             selected(index) => { if root.library-active { root.gamepad-toolbar-focus = false; root.selected-index = index; keyboard.focus(); } }
         }
@@ -1761,7 +2184,7 @@ export component ListWindow inherits Window {
             visible: root.library-layout == "grid";
             x: root.grid-minimal ? 20px : 32px;
             y: root.body-top + (root.grid-minimal ? 0px : 128px);
-            width: root.grid-minimal ? root.width - 40px : root.width * 0.74 - 48px;
+            width: root.grid-minimal ? root.width - 40px : !root.grid-show-game-information ? root.width - 64px : root.width * 0.74 - 48px;
             height: max(1px, root.body-height - (root.grid-minimal ? 0px : 128px));
             games: root.games;
             selected-index: root.selected-index;
@@ -1796,12 +2219,15 @@ export component ListWindow inherits Window {
             }
         }
         hero := Rectangle {
-            visible: root.library-layout != "grid" || !root.grid-minimal;
-            x: root.library-layout == "grid" ? root.width * 0.74 + 8px : 0px;
+            visible: root.library-layout == "list" || (root.library-layout == "grid" && !root.grid-minimal);
+            x: (root.library-layout == "grid" ? root.width * 0.74 + 8px : 0px) + (root.selection-content-visible ? 0px : 3px);
             y: root.library-layout == "grid" ? root.body-top + 128px : root.side-library ? root.body-top : root.body-top + root.body-height * (root.list-side == "top" ? 0.675 : 0.325) - self.height / 2;
             width: root.library-layout == "grid" ? max(1px, root.width * 0.26 - 40px) : root.width;
             height: root.library-layout == "grid" ? max(1px, root.body-height - 128px) : root.side-library ? root.body-height : root.body-height * 0.65 - 32px;
             background: transparent;
+            opacity: root.selection-content-visible ? 1 : 0;
+            animate opacity { duration: root.selection-content-visible ? 140ms : 60ms; easing: ease-in-out; }
+            animate x { duration: root.selection-content-visible ? 140ms : 0ms; easing: ease-in-out; }
             property <length> detail-pane-width: root.library-layout == "grid" ? self.width - 16px : root.side-library ? min(880px, root.width * 0.65 - 48px) : min(1100px, root.width - 64px);
             property <length> detail-pane-x: root.library-layout == "grid" ? 8px : root.side-library ? (root.list-side == "left" ? root.width * 0.35 : 0px) + (root.width * 0.65 - self.detail-pane-width) / 2 : (root.width - self.detail-pane-width) / 2;
             property <length> logo-frame-width: min(640px, max(64px, self.detail-pane-width - 32px));
@@ -1830,7 +2256,7 @@ export component ListWindow inherits Window {
                     source: root.selected-cover;
                 }
             }
-            if root.library-layout == "grid" || (!root.minimal && root.show-game-information): Rectangle {
+            if (root.library-layout == "grid" && root.grid-show-game-information) || (root.library-layout != "grid" && !root.minimal && root.show-game-information): Rectangle {
                 x: root.library-layout == "grid" || root.side-library || hero.cover-width == 0px ? hero.detail-pane-x : (root.width + hero.cover-width) / 2 + (root.width < 1000px ? 44px : 64px);
                 y: root.library-layout == "grid" ? 0px : root.side-library ? (hero.cover-width == 0px ? 0px : (hero.height - (hero.cover-height + 32px)) / 2 + hero.cover-height + 48px) : (hero.height - min(500px, hero.height)) / 2;
                 width: root.library-layout == "grid" || root.side-library || hero.cover-width == 0px ? hero.detail-pane-width : max(0px, parent.width - self.x - 32px);
@@ -1862,6 +2288,142 @@ export component ListWindow inherits Window {
             }
         }
     }
+    Rectangle {
+        x: root.width - self.width - 24px;
+        y: 20px;
+        width: root.battery-present ? 248px : 152px;
+        height: 42px;
+        background: Theme.surface.with-alpha(0.88);
+        border-radius: 13px;
+        border-width: 1px;
+        border-color: Theme.text.with-alpha(0.18);
+        HorizontalLayout {
+            x: 12px;
+            width: parent.width - 24px;
+            height: parent.height;
+            spacing: 8px;
+            Text { width: 48px; text: root.status-time; color: Theme.text; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+            Text { width: 72px; text: root.status-date; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            if root.battery-present: HorizontalLayout {
+                spacing: 4px;
+                Rectangle {
+                    width: 24px;
+                    height: 14px;
+                    border-radius: 3px;
+                    border-width: 1px;
+                    border-color: Theme.text.with-alpha(0.76);
+                    Rectangle {
+                        x: 2px; y: 2px;
+                        width: (parent.width - 4px) * root.battery-percentage / 100;
+                        height: parent.height - 4px;
+                        background: Theme.accent;
+                        border-radius: 1px;
+                    }
+                    Rectangle {
+                        x: parent.width - 1px; y: 4px;
+                        width: 3px; height: 6px;
+                        background: Theme.text.with-alpha(0.76);
+                        border-radius: 1px;
+                    }
+                }
+                if root.battery-charging: Text { text: "⚡"; color: Theme.accent; font-size: 13px; vertical-alignment: center; }
+                if root.battery-full: Text { text: "✓"; color: Theme.accent; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                Text { width: 32px; text: root.battery-percentage + "%"; color: Theme.text; font-size: 13px; vertical-alignment: center; }
+            }
+        }
+    }
+    if root.library-active: Rectangle {
+        x: (root.width - self.width) / 2; y: 20px;
+        width: min(max(240px, category-title.preferred-width + 112px), root.width - 24px);
+        height: max(44px, category-title.preferred-height + 8px);
+        background: Theme.surface.with-alpha(0.88);
+        border-radius: 13px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
+        HorizontalLayout {
+            x: 6px; y: 4px; width: parent.width - 12px; height: parent.height - 8px;
+            spacing: 4px;
+            Rectangle {
+                width: 44px; height: parent.height; background: transparent;
+                DockButton {
+                    x: 0px; y: (parent.height - self.height) / 2;
+                    width: parent.width; height: 36px; text: "‹";
+                    corner-shortcut: root.controller-input-active ? (root.controller-type == "sony" ? "L2" : root.controller-type == "nintendo" ? "ZL" : "LT") : "";
+                    label: root.localize("Categoría anterior", "Previous category");
+                    enabled: root.categories.length > 1;
+                    pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; }
+                    clicked => { root.step-category(-1); }
+                }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1; alignment: center;
+                category-title := Text {
+                    height: parent.height;
+                    width: max(0px, min(self.preferred-width, root.width - 132px));
+                    text: root.category-index == 0 ? root.localize("Todos", "All") : root.categories[root.category-index];
+                    color: Theme.text; font-size: 14px; font-weight: 600;
+                    horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap;
+                }
+            }
+            Rectangle {
+                width: 44px; height: parent.height; background: transparent;
+                DockButton {
+                    x: 0px; y: (parent.height - self.height) / 2;
+                    width: parent.width; height: 36px; text: "›";
+                    corner-shortcut: root.controller-input-active ? (root.controller-type == "sony" ? "R2" : root.controller-type == "nintendo" ? "ZR" : "RT") : "";
+                    label: root.localize("Categoría siguiente", "Next category");
+                    enabled: root.categories.length > 1;
+                    pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; }
+                    clicked => { root.step-category(1); }
+                }
+            }
+        }
+    }
+    if root.show-last-played-widget && root.recent-games.length > 0 && root.library-active && root.width >= 944px: Rectangle {
+        x: 24px; y: 20px;
+        width: 320px;
+        height: 68px;
+        background: Theme.surface.with-alpha(0.92);
+        border-radius: 14px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
+        for game in root.recent-games: Rectangle {
+            x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
+            background: Theme.button.with-alpha(0.26); border-radius: 9px;
+            if game.cover.width > 0: RoundedArtwork {
+                x: 5px; y: 3px; width: 34px; height: 50px; radius: 5px;
+                source: game.cover;
+            }
+            VerticalLayout {
+                x: game.cover.width > 0 ? 48px : 10px; y: 9px;
+                width: parent.width - self.x - 42px; height: parent.height - 18px; spacing: 2px;
+                Text {
+                    height: 12px;
+                    text: root.localize("ÚLTIMO JUGADO", "LAST PLAYED");
+                    color: Theme.muted; font-size: 10px; font-weight: 700;
+                }
+                Text {
+                    vertical-stretch: 1;
+                    text: game.title; color: Theme.text; font-size: 14px; font-weight: 600;
+                    vertical-alignment: center; overflow: elide;
+                }
+            }
+            if root.controller-input-active: Rectangle {
+                x: parent.width - 36px; y: (parent.height - self.height) / 2;
+                width: 30px; height: 30px;
+                background: Theme.surface.with-alpha(0.72);
+                border-radius: 9px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
+                Image {
+                    x: 4px; y: 4px; width: 22px; height: 22px;
+                    source: root.button-icon("recent");
+                    image-fit: contain;
+                }
+            }
+            TouchArea {
+                width: parent.width; height: parent.height;
+                clicked => { root.open-recent-game(game.id); }
+                accessible-role: button;
+                accessible-label: root.localize("Abrir ", "Open ") + game.title;
+                accessible-action-default => { root.open-recent-game(game.id); }
+            }
+        }
+    }
     // Keep every action reachable when the window is narrower than the toolbar.
     Rectangle {
         x: (root.width - self.width) / 2; y: root.height - 78px;
@@ -1880,8 +2442,6 @@ export component ListWindow inherits Window {
                 spacing: 4px; padding-top: 10px; padding-bottom: 10px;
                 dock-play := DockButton { width: 100px; text: root.localize("Jugar", "Play"); icon: root.controller-input-active ? root.button-icon("play") : root.empty-image; icon-size: 28px; enabled: root.library-active && root.games.length > 0 && !root.game-session-active; pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 0; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.play-selected(); } }
                 dock-edit := DockButton { width: 100px; text: root.localize("Editar", "Edit"); icon: root.controller-input-active ? root.button-icon("edit") : root.empty-image; icon-size: 28px; enabled: root.library-active && root.games.length > 0 && !root.game-session-active && !root.import-scanning; pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 1; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.begin-edit(); } }
-                dock-back := DockButton { enabled: root.library-active; width: 100px; text: root.localize("Volver", "Back"); icon: root.controller-input-active ? root.button-icon("back") : root.empty-image; icon-size: 28px; pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 2; root.reveal-toolbar-control(self.x, self.width); } } clicked => { if root.search-query != "" { root.search-query = ""; root.search-changed(""); } else { root.focus-library-request = true; } } }
-                dock-settings := DockButton { enabled: root.library-active; width: 108px; text: root.localize("Ajustes", "Settings"); icon: root.controller-input-active ? root.button-icon("menu") : root.empty-image; icon-size: 28px; pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 3; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.settings-section = 0; root.showing-settings = true; } }
                 Rectangle { horizontal-stretch: 1; }
                 dock-alphabet := DockButton {
                     visible: root.width >= 1200px; enabled: root.library-active && self.visible;
@@ -1892,50 +2452,47 @@ export component ListWindow inherits Window {
                     next-letter: root.letters.length > 0 ? root.letters[Math.mod(root.letter-index + 1, root.letters.length)] : "";
                     pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; }
                     clicked => { root.step-letter(1); }
-                    changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 4; root.reveal-toolbar-control(self.x, self.width); } }
+                    changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 3; root.reveal-toolbar-control(self.x, self.width); } }
                     TouchArea { x: 0px; width: parent.width / 3; enabled: dock-alphabet.enabled; clicked => { dock-alphabet.focus(); root.step-letter(-1); } }
                 }
-                search_input := LibraryField {
-                    accessible-label: root.localize("Buscar juegos", "Search games");
-                    visible: !root.showing-settings && !root.showing-editor && !root.showing-add-game && !root.showing-activity && !root.showing-artwork;
-                    width: self.visible ? max(120px, min(220px, root.width * 0.15)) : 0px;
-                    placeholder-text: root.localize("Buscar juegos…", "Search games…"); model-text <=> root.search-query;
-                    updated(text) => { root.search-changed(text); }
-                    changed has-focus => { if self.has-focus { root.text-input-focused = true; root.controller-input-active = false; root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 5; root.reveal-toolbar-control(self.x, self.width); } }
-                }
-                dock-category := DockButton { enabled: root.library-active;
-                    width: root.width < 1000px ? 128px : 164px;
-                    text: root.category-index == 0 ? root.localize("Todos", "All") : root.categories[root.category-index];
-                    icon: root.category-index < root.category-icons.length ? root.category-icons[root.category-index] : root.empty-image;
-                    icon-size: 20px;
-                    pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; }
-                    clicked => { if root.categories.length > 1 { root.category-changed(root.categories[Math.mod(root.category-index + 1, root.categories.length)]); } }
-                    changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 6; root.reveal-toolbar-control(self.x, self.width); } }
-                }
-                Rectangle { horizontal-stretch: 1; }
-                dock-add := DockButton { enabled: root.library-active; width: 44px; text-size: 22px; text: "＋"; label: root.localize("Añadir", "Add"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 7; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.showing-add-game = true; } }
-                dock-tray := DockButton { width: 44px; enabled: root.library-active; text-size: 22px; text: "⤓"; label: root.localize("Bandeja", "Tray"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus && root.library-active { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 8; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.to-tray(); } }
-                dock-quit := DockButton { width: 44px; enabled: root.library-active; text-size: 22px; text: "⏻"; label: root.localize("Salir", "Quit"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus && root.library-active { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 9; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.close-window(); } }
+                dock-add := DockButton { enabled: root.library-active; width: 44px; text-size: 22px; text: "＋"; label: root.localize("Añadir", "Add"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 4; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.showing-add-game = true; } }
+                dock-tray := DockButton { width: 44px; enabled: root.library-active; text-size: 22px; text: "⤓"; label: root.localize("Bandeja", "Tray"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus && root.library-active { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 5; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.to-tray(); } }
+                dock-settings := DockButton { width: 44px; enabled: root.library-active; text-size: 22px; text: "⚙"; label: root.localize("Ajustes", "Settings"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus && root.library-active { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 6; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.settings-section = 0; root.showing-settings = true; } }
+                dock-quit := DockButton { width: 44px; enabled: root.library-active; text-size: 22px; text: "⏻"; label: root.localize("Salir", "Quit"); pointer-used => { root.controller-input-active = false; root.gamepad-toolbar-focus = false; } changed has-focus => { if self.has-focus && root.library-active { root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 7; root.reveal-toolbar-control(self.x, self.width); } } clicked => { root.close-window(); } }
             }
+        }
+        search_input := ToolbarSearchField {
+            x: max(440px, (parent.width - self.width) / 2); y: 10px;
+            accessible-label: root.localize("Buscar juegos", "Search games");
+            visible: !root.showing-settings && !root.showing-editor && !root.showing-add-game && !root.showing-activity && !root.showing-artwork && root.closing-panel-kind == "";
+            width: self.visible ? max(120px, min(220px, root.width * 0.15)) : 0px;
+            placeholder-text: root.localize("Buscar juegos…", "Search games…"); model-text <=> root.search-query;
+            updated(text) => { root.search-changed(text); }
+            changed has-focus => { if self.has-focus { root.text-input-focused = true; root.controller-input-active = false; root.gamepad-toolbar-focus = true; root.gamepad-toolbar-index = 2; } }
         }
     }
     if root.save-message != "": Text {
         x: 24px; y: root.height - 108px; width: root.width - 48px; height: 24px;
         text: root.save-message; color: Theme.text; font-size: 12px; overflow: elide;
     }
-    if root.showing-settings || root.showing-editor || root.showing-artwork || root.showing-add-game || root.showing-activity: Rectangle {
+    Rectangle {
         background: #00000073;
-        TouchArea { }
+        opacity: root.current-panel-kind != "" ? 1 : 0;
+        animate opacity { duration: 180ms; easing: ease-in-out; }
+        TouchArea { enabled: root.current-panel-kind != "" || root.closing-panel-kind != ""; }
     }
     VerticalLayout {
+        opacity: root.current-panel-kind != "" ? 1 : 0;
+        animate opacity { duration: 220ms; easing: ease-out; }
+        animate x, y, width, height { duration: 220ms; easing: ease-out; }
         width: root.game-side-sheet
-            ? (root.showing-artwork && root.artwork-browsing ? min(root.width, 1280px) : min(root.width, max(640px, root.width / 2)))
+            ? (root.current-panel-kind == "artwork-wide" || root.closing-panel-kind == "artwork-wide" ? min(root.width, 1280px) : min(root.width, max(640px, root.width / 2)))
             : min(1440px, root.width - 64px);
         height: root.game-side-sheet ? root.height : max(1px, root.height - 64px);
-        x: root.game-side-sheet ? root.width - self.width : (root.width - self.width) / 2;
+        x: root.game-side-sheet ? (root.current-panel-kind == "" || root.closing-panel-kind != "" ? root.width : root.width - self.width) : (root.width - self.width) / 2;
         y: root.game-side-sheet ? 0px : 32px;
 
-        if root.showing-editor: Rectangle {
+        if (root.showing-editor && !root.showing-artwork) || root.closing-panel-kind == "editor": Rectangle {
             vertical-stretch: 1; background: Theme.surface; border-radius: 0px;
             VerticalLayout {
                 padding: 20px; spacing: 12px;
@@ -1948,7 +2505,8 @@ export component ListWindow inherits Window {
                         text: "←"; accessible-label: root.localize("Volver", "Back"); clicked => { root.editor-page = "overview"; }
                     }
                     Text {
-                        text: root.editor-page == "manual" ? root.localize("Editar ficha del juego", "Edit game details")
+                        text: root.editor-page == "square-crop" ? root.localize("Recortar cover cuadrada", "Crop square cover")
+                            : root.editor-page == "manual" ? root.localize("Editar ficha del juego", "Edit game details")
                             : root.editor-page == "categories" ? root.localize("Categorías", "Categories")
                             : root.editor-page == "execution" ? root.localize("Ejecución", "Execution")
                             : root.localize("Editar · ", "Edit · ") + root.edit-title;
@@ -1987,7 +2545,7 @@ export component ListWindow inherits Window {
                             }
                         }
                         Rectangle {
-                            height: 202px;
+                        height: 248px;
                             horizontal-stretch: 1; background: Theme.button; border-radius: 12px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
                             VerticalLayout {
                                 x: 0px; y: 0px; width: parent.width; height: parent.height; padding: 14px; spacing: 8px;
@@ -2000,6 +2558,15 @@ export component ListWindow inherits Window {
                                     }
                                     EditorNavButton { horizontal-stretch: 1; editor-focus-index: 1; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "overview"; focus-selected(index) => { root.editor-focus-target = index; } enabled: !root.confirming-remove; text: root.localize("Cuadrada (1:1)", "Square (1:1)"); clicked => { root.open-editor-artwork("square_cover", false); } }
                                     EditorNavButton { horizontal-stretch: 1; editor-focus-index: 2; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "overview"; focus-selected(index) => { root.editor-focus-target = index; } enabled: !root.confirming-remove; text: "Logo"; clicked => { root.open-editor-artwork("logo", false); } }
+                                }
+                                HorizontalLayout { spacing: 8px;
+                                    EditorNavButton {
+                                        horizontal-stretch: 1; editor-focus-index: 13; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "overview";
+                                        focus-selected(index) => { root.editor-focus-target = index; }
+                                        enabled: !root.confirming-remove && root.edit-cover != "";
+                                        text: root.localize("Recortar vertical a cuadrada 1:1", "Crop portrait to square 1:1");
+                                        clicked => { root.open-square-crop(); }
+                                    }
                                 }
                                 HorizontalLayout { spacing: 8px;
                                     EditorNavButton { horizontal-stretch: 1; editor-focus-index: 3; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "overview"; focus-selected(index) => { root.editor-focus-target = index; } enabled: !root.confirming-remove; text: root.localize("Fondo principal…", "Main background…"); clicked => { root.open-editor-artwork("banner", false); } }
@@ -2048,6 +2615,25 @@ export component ListWindow inherits Window {
                             }
                         }
                     }
+                }
+                if root.editor-page == "square-crop": VerticalLayout {
+                    vertical-stretch: 1; alignment: center; spacing: 12px;
+                    Text { text: root.localize("Ajusta la portada 2:3 para crear una cover 1:1.", "Adjust the 2:3 portrait cover to create a 1:1 square cover."); color: Theme.muted; wrap: word-wrap; horizontal-alignment: center; }
+                    Rectangle {
+                        width: min(480px, max(160px, parent.width - 48px));
+                        height: min(480px, max(160px, parent.width - 48px));
+                        background: #141414; border-radius: 8px; border-width: 1px; border-color: Theme.text.with-alpha(0.18); clip: true;
+                        if root.square-crop-preview.width > 0: Image { width: parent.width; height: parent.height; source: root.square-crop-preview; image-fit: contain; }
+                        if root.square-crop-preview.width == 0: Text { width: parent.width; height: parent.height; text: root.localize("Preparando vista previa…", "Preparing preview…"); color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Text { text: root.localize("↑ y ↓ mueven el recorte; Centro lo restablece.", "↑ and ↓ move the crop; Center resets it."); color: Theme.muted; horizontal-alignment: center; }
+                    HorizontalLayout {
+                        width: min(480px, parent.width - 48px); spacing: 8px;
+                        EditorNavButton { editor-focus-index: 2; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "square-crop"; focus-selected(index) => { root.editor-focus-target = index; } enabled: root.square-crop-position > 0; text: "↑"; accessible-label: root.localize("Mover recorte arriba", "Move crop up"); clicked => { root.square-crop-position = max(0, root.square-crop-position - 5); } }
+                        EditorNavButton { horizontal-stretch: 1; editor-focus-index: 3; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "square-crop"; focus-selected(index) => { root.editor-focus-target = index; } text: root.localize("Centro", "Center"); clicked => { root.square-crop-position = 50; } }
+                        EditorNavButton { editor-focus-index: 4; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "square-crop"; focus-selected(index) => { root.editor-focus-target = index; } enabled: root.square-crop-position < 100; text: "↓"; accessible-label: root.localize("Mover recorte abajo", "Move crop down"); clicked => { root.square-crop-position = min(100, root.square-crop-position + 5); } }
+                    }
+                    EditorNavButton { width: min(480px, parent.width - 48px); editor-focus-index: 5; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "square-crop"; focus-selected(index) => { root.editor-focus-target = index; } enabled: !root.square-cover-cropping && root.square-crop-preview.width > 0; text: root.square-cover-cropping ? root.localize("Recortando…", "Cropping…") : root.localize("Guardar como cover cuadrada", "Save as square cover"); clicked => { root.create-square-cover(); } }
                 }
                 if root.editor-page == "manual": ScrollView {
                     vertical-stretch: 1; horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
@@ -2120,18 +2706,109 @@ export component ListWindow inherits Window {
                     VerticalLayout {
                         alignment: start; spacing: 12px;
                         if root.edit-is-local: Rectangle {
-                            height: 360px; horizontal-stretch: 1; background: Theme.button; border-radius: 12px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
+                            height: root.edit-umu-prefix-profile != "" ? 940px : 360px; horizontal-stretch: 1; background: Theme.button; border-radius: 0px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
                             VerticalLayout {
                                 x: 0px; y: 0px; width: parent.width; height: parent.height; padding: 14px; spacing: 8px;
                                 Text { text: root.localize("Ejecución del juego", "Game launch settings"); color: Theme.text; font-size: 15px; font-weight: 600; }
                                 Text { text: root.localize("Nombre del juego", "Game title"); color: Theme.muted; }
                                 edit_local_title_input := LibraryField { focus-on-request: root.showing-editor && root.editor-page == "execution" && root.edit-is-local; navigation-focus-index: 2; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local; focus-selected(index) => { root.editor-focus-target = index; } accessible-label: root.localize("Nombre del juego", "Game title"); enabled: !root.confirming-remove; model-text <=> root.edit-title;  changed has-focus => { if self.has-focus { root.text-input-focused = true; } } }
-                                Text { text: root.localize("Ejecutable .sh o .AppImage · ruta completa", "Executable .sh or .AppImage · full path"); color: Theme.muted; }
-                                edit_path_input := LibraryField { navigation-focus-index: 3; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local; focus-selected(index) => { root.editor-focus-target = index; } accessible-label: root.localize("Ejecutable local", "Local executable"); enabled: !root.confirming-remove; model-text <=> root.edit-path;  changed has-focus => { if self.has-focus { root.text-input-focused = true; } } }
+                                Text { text: root.edit-umu-prefix-profile != "" ? root.localize("Ejecutable .exe · ruta completa", "Executable .exe · full path") : root.localize("Ejecutable .sh o .AppImage · ruta completa", "Executable .sh or .AppImage · full path"); color: Theme.muted; }
+                                edit_path_input := LibraryField { navigation-focus-index: 3; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local; focus-selected(index) => { root.editor-focus-target = index; } accessible-label: root.localize("Ejecutable local o archivo .exe", "Local executable or .exe file"); enabled: !root.confirming-remove; model-text <=> root.edit-path;  changed has-focus => { if self.has-focus { root.text-input-focused = true; } } }
                                 Text { text: root.localize("Argumentos", "Arguments"); color: Theme.muted; }
                                 edit_arguments_input := LibraryField { navigation-focus-index: 4; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local; focus-selected(index) => { root.editor-focus-target = index; } accessible-label: root.localize("Argumentos", "Arguments"); enabled: !root.confirming-remove; model-text <=> root.edit-arguments;  changed has-focus => { if self.has-focus { root.text-input-focused = true; } } }
                                 Text { text: root.localize("Directorio de trabajo · vacío para usar el del juego", "Working directory · leave empty to use the game's directory"); color: Theme.muted; }
                                 edit_cwd_input := LibraryField { navigation-focus-index: 5; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial; navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local; focus-selected(index) => { root.editor-focus-target = index; } accessible-label: root.localize("Directorio de trabajo", "Working directory"); enabled: !root.confirming-remove; model-text <=> root.edit-cwd;  changed has-focus => { if self.has-focus { root.text-input-focused = true; } } }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": Text { text: root.localize("Ubicación de prefijo", "Prefix location"); color: Theme.muted; }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": HorizontalLayout {
+                                    for profile in root.umu-prefix-profiles: RadioOption {
+                                        option-label: profile.name;
+                                        selected: root.edit-umu-prefix-profile == profile.id;
+                                        chosen => { root.edit-umu-prefix-profile = profile.id; }
+                                    }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": Text { text: root.localize("Prefix del juego (WINEPREFIX)", "Game prefix (WINEPREFIX)"); color: Theme.muted; }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": HorizontalLayout {
+                                    LibraryField { horizontal-stretch: 1; accessible-label: root.localize("Ruta del prefix WINEPREFIX", "WINEPREFIX prefix path"); enabled: !root.confirming-remove; model-text <=> root.edit-umu-prefix-path; }
+                                    DockButton { text: root.localize("Buscar…", "Browse…"); enabled: !root.confirming-remove; clicked => { root.begin-umu-directory-picker("edit-prefix"); } }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": Text { text: root.localize("Versión de Proton", "Proton version"); color: Theme.muted; }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": ComboBox {
+                                    horizontal-stretch: 1;
+                                    model: root.edit-umu-proton-options;
+                                    current-index <=> root.edit-umu-proton-index;
+                                    accessible-label: root.localize("Versión de Proton", "Proton version");
+                                    selected(value) => {
+                                        if root.edit-umu-proton-index >= 0 && root.edit-umu-proton-index < root.edit-umu-proton-paths.length {
+                                            root.edit-umu-proton-path = root.edit-umu-proton-paths[root.edit-umu-proton-index];
+                                        }
+                                    }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": Text { text: root.localize("Comando o script previo al lanzamiento", "Pre-launch command or script"); color: Theme.muted; }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": HorizontalLayout {
+                                    LibraryField {
+                                        horizontal-stretch: 1; navigation-focus-index: 6; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial;
+                                        navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local;
+                                        focus-selected(index) => { root.editor-focus-target = index; }
+                                        accessible-label: root.localize("Comando o script previo al lanzamiento", "Pre-launch command or script"); enabled: !root.confirming-remove; model-text <=> root.edit-umu-pre-launch-script;
+                                    }
+                                    DockButton { text: root.localize("Buscar…", "Browse…"); enabled: !root.confirming-remove; clicked => { root.begin-umu-directory-picker("edit-pre-launch-script"); } }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": Text { text: root.localize("Comando o script posterior al lanzamiento", "Post-launch command or script"); color: Theme.muted; }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": HorizontalLayout {
+                                    LibraryField {
+                                        horizontal-stretch: 1; navigation-focus-index: 7; navigation-focus-target: root.editor-focus-target; navigation-focus-serial: root.editor-focus-serial;
+                                        navigation-active: root.showing-editor && root.editor-page == "execution" && root.edit-is-local;
+                                        focus-selected(index) => { root.editor-focus-target = index; }
+                                        accessible-label: root.localize("Comando o script posterior al lanzamiento", "Post-launch command or script"); enabled: !root.confirming-remove; model-text <=> root.edit-umu-post-launch-script;
+                                    }
+                                    DockButton { text: root.localize("Buscar…", "Browse…"); enabled: !root.confirming-remove; clicked => { root.begin-umu-directory-picker("edit-post-launch-script"); } }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": EditorNavCheckBox {
+                                    editor-focus-index: 8; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
+                                    navigation-active: root.showing-editor && root.editor-page == "execution";
+                                    focus-selected(index) => { root.editor-focus-target = index; }
+                                    height: 36px; enabled: !root.confirming-remove;
+                                    text: root.localize("Usar MangoHud", "Use MangoHud"); checked: root.edit-umu-mangohud;
+                                    toggled => { root.edit-umu-mangohud = self.checked; }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": EditorNavCheckBox {
+                                    editor-focus-index: 13; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
+                                    navigation-active: root.showing-editor && root.editor-page == "execution";
+                                    focus-selected(index) => { root.editor-focus-target = index; }
+                                    height: 36px; enabled: !root.confirming-remove;
+                                    text: root.localize("Usar GameMode", "Use GameMode"); checked: root.edit-umu-gamemode;
+                                    toggled => { root.edit-umu-gamemode = self.checked; }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": EditorNavCheckBox {
+                                    editor-focus-index: 13; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
+                                    navigation-active: root.showing-editor && root.editor-page == "execution";
+                                    focus-selected(index) => { root.editor-focus-target = index; }
+                                    height: 36px; enabled: !root.confirming-remove;
+                                    text: root.localize("Usar controlador Wayland", "Use Wayland driver"); checked: root.edit-umu-wayland-driver;
+                                    toggled => { root.edit-umu-wayland-driver = self.checked; }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": Text { text: root.localize("Herramientas del prefix", "Prefix tools"); color: Theme.muted; }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": HorizontalLayout {
+                                    EditorNavButton {
+                                        horizontal-stretch: 1; editor-focus-index: 13; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
+                                        navigation-active: root.showing-editor && root.editor-page == "execution";
+                                        focus-selected(index) => { root.editor-focus-target = index; }
+                                        enabled: !root.confirming-remove; text: "Winetricks"; clicked => { root.run-umu-prefix-tool(root.edit-id, "winetricks"); }
+                                    }
+                                    EditorNavButton {
+                                        horizontal-stretch: 1; editor-focus-index: 13; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
+                                        navigation-active: root.showing-editor && root.editor-page == "execution";
+                                        focus-selected(index) => { root.editor-focus-target = index; }
+                                        enabled: !root.confirming-remove; text: "Winecfg"; clicked => { root.run-umu-prefix-tool(root.edit-id, "winecfg"); }
+                                    }
+                                }
+                                if root.edit-id != "" && root.edit-umu-prefix-profile != "": EditorNavButton {
+                                    horizontal-stretch: 1; editor-focus-index: 13; editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
+                                    navigation-active: root.showing-editor && root.editor-page == "execution";
+                                    focus-selected(index) => { root.editor-focus-target = index; }
+                                    enabled: !root.confirming-remove; text: root.localize("Ejecutar un programa en el prefix…", "Run a program in the prefix…");
+                                    clicked => { root.begin-umu-directory-picker("run-prefix-program"); }
+                                }
                             }
                         }
                         if !root.edit-is-local: Rectangle {
@@ -2149,7 +2826,7 @@ export component ListWindow inherits Window {
                     Text { text: root.save-message != "" ? root.save-message : root.localize("Los cambios se guardan automáticamente.", "Changes save automatically."); color: Theme.muted; horizontal-stretch: 1; vertical-alignment: center; }
                     if root.editor-page != "overview": EditorNavButton {
                         width: 112px; content-padding: 12px;
-                        editor-focus-index: root.editor-page == "manual" ? 10 : root.editor-page == "categories" ? root.edit-category-choices.length + 2 : 6;
+                        editor-focus-index: root.editor-page == "manual" ? 10 : root.editor-page == "categories" ? root.edit-category-choices.length + 2 : root.edit-umu-prefix-profile != "" ? 14 : 6;
                         editor-focus-target: root.editor-focus-target; editor-focus-serial: root.editor-focus-serial;
                         navigation-active: root.showing-editor && root.editor-page != "overview";
                         focus-selected(index) => { root.editor-focus-target = index; }
@@ -2180,7 +2857,7 @@ export component ListWindow inherits Window {
             }
         }
 
-        if root.showing-artwork: Rectangle {
+        if root.showing-artwork || root.closing-panel-kind == "artwork" || root.closing-panel-kind == "artwork-wide" || root.closing-panel-kind == "artwork-modal": Rectangle {
             vertical-stretch: 1; background: Theme.surface; border-radius: 0px;
             VerticalLayout {
                 padding: 20px; spacing: 12px;
@@ -2190,10 +2867,13 @@ export component ListWindow inherits Window {
                         editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial;
                         navigation-active: root.showing-artwork;
                         focus-selected(index) => { root.artwork-navigation-target = index; }
-                        text: "←"; accessible-label: root.localize("Volver", "Back"); clicked => { root.back(); }
+                        text: "←"; accessible-label: root.umu-directory-picker-target != "" ? root.localize("Cancelar", "Cancel") : root.localize("Volver", "Back"); clicked => { if root.umu-directory-picker-target != "" { root.cancel-umu-directory-picker(); } else { root.back(); } }
                     }
                     Text {
-                        text: root.picking-category-icon ? root.localize("Icono de categoría", "Category icon")
+                        text: root.umu-directory-picker-target == "new-game-path" ? root.localize("Elegir ejecutable del juego", "Choose game executable")
+                            : root.umu-directory-picker-target == "prefix-profile" ? root.localize("Carpeta base de prefijos", "Prefix base folder")
+                            : root.umu-directory-picker-target != "" ? root.localize("Carpeta del prefix WINEPREFIX", "WINEPREFIX folder")
+                            : root.picking-category-icon ? root.localize("Icono de categoría", "Category icon")
                             : root.artwork-provider == "wikidata" || root.artwork-provider == "steam-metadata" ? root.localize("Buscar ficha del juego", "Search game details")
                             : root.artwork-field == "cover" ? root.localize("Elegir carátula", "Choose cover")
                             : root.artwork-field == "square_cover" ? root.localize("Elegir carátula 1:1", "Choose square cover")
@@ -2203,7 +2883,14 @@ export component ListWindow inherits Window {
                         color: Theme.text; font-size: 18px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1;
                     }
                 }
-                if !root.picking-category-icon: Text { text: root.localize("Selecciona campo, proveedor y juego. Las credenciales se leen de Ajustes.", "Choose a field, provider and game. Credentials are read from Settings."); color: Theme.muted; }
+                if !root.picking-category-icon: Text {
+                    text: root.umu-directory-picker-target == "new-game-path"
+                        ? (root.new-game-use-umu
+                            ? root.localize("Selecciona un archivo .exe compatible con UMU.", "Select a .exe file for UMU.")
+                            : root.localize("Selecciona un archivo .sh o .AppImage.", "Select a .sh or .AppImage file."))
+                        : root.localize("Selecciona campo, proveedor y juego. Las credenciales se leen de Ajustes.", "Choose a field, provider and game. Credentials are read from Settings.");
+                    color: Theme.muted;
+                }
                 if !root.artwork-browsing: Rectangle {
                     height: root.picking-category-icon ? 98px : 150px;
                     horizontal-stretch: 1; background: Theme.button; border-radius: 12px; border-width: 1px; border-color: Theme.text.with-alpha(0.18);
@@ -2280,25 +2967,32 @@ export component ListWindow inherits Window {
                         Text { text: root.artwork-folder; color: Theme.muted; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         artwork_browser_return_button := DockButton {
                             property <int> focus-serial: root.artwork-browser-toolbar-focus-serial;
-                            text: root.picking-category-icon ? root.localize("Volver a categorías", "Back to categories") : root.localize("Volver a búsqueda", "Back to search");
+                            text: root.umu-directory-picker-target != "" ? root.localize("Cancelar", "Cancel") : root.picking-category-icon ? root.localize("Volver a categorías", "Back to categories") : root.localize("Volver a búsqueda", "Back to search");
                             init => { if root.artwork-browser-toolbar-focus-index == 4 { self.focus(); } }
                             changed focus-serial => { if root.artwork-browser-toolbar-focus-index == 4 { self.focus(); } }
                             changed has-focus => { if self.has-focus { root.artwork-browser-toolbar-focus-index = 4; } }
                             clicked => {
-                                root.close-artwork-browser();
-                                root.artwork-navigation-target = 9;
-                                root.artwork-navigation-serial += 1;
+                                if root.umu-directory-picker-target != "" { root.cancel-umu-directory-picker(); }
+                                else {
+                                    root.close-artwork-browser();
+                                    root.artwork-navigation-target = 9;
+                                    root.artwork-navigation-serial += 1;
+                                }
                             }
                         }
                     }
                     Text {
-                        text: root.artwork-browser-item-count + (root.english-ui ? " items · PNG, JPEG, WebP" : " elementos · PNG, JPEG, WebP");
+                        text: root.umu-directory-picker-target == "new-game-path" ? root.localize("Ejecutables compatibles y carpetas", "Compatible executables and folders")
+                            : root.umu-directory-picker-target != "" ? root.localize("Carpetas y subcarpetas", "Folders and subfolders")
+                            : root.artwork-browser-item-count + (root.english-ui ? " items · PNG, JPEG, WebP" : " elementos · PNG, JPEG, WebP");
                         color: Theme.muted;
                         font-size: 12px;
                     }
                     Text {
                         visible: root.artwork-browser-item-count == 0 && root.save-message == "";
-                        text: root.localize("No hay imágenes compatibles en esta carpeta.", "No compatible images in this folder.");
+                        text: root.umu-directory-picker-target == "new-game-path" ? root.localize("No hay ejecutables compatibles en esta carpeta.", "No compatible executables in this folder.")
+                            : root.umu-directory-picker-target != "" ? root.localize("Selecciona esta carpeta para usarla.", "Select this folder to use it.")
+                            : root.localize("No hay imágenes compatibles en esta carpeta.", "No compatible images in this folder.");
                         color: Theme.muted;
                         horizontal-alignment: center;
                     }
@@ -2366,7 +3060,7 @@ export component ListWindow inherits Window {
                                     enabled: item.path != "";
                                     init => {
                                         if root.artwork-browser-focus-index == self.item-index { self.focus(); }
-                                        if !item.directory && item.path != "" && !item.preview-loaded && !item.preview-requested { root.request-artwork-preview(self.item-index, item.path); }
+                                        if !item.directory && item.path != "" && root.umu-directory-picker-target != "new-game-path" && !item.preview-loaded && !item.preview-requested { root.request-artwork-preview(self.item-index, item.path); }
                                     }
                                     changed focus-serial => { if root.artwork-browser-focus-index == self.item-index { self.focus(); } }
                                     changed has-focus => { if self.has-focus { root.artwork-browser-toolbar-focus-index = -1; root.artwork-browser-focus-index = self.item-index; } }
@@ -2376,7 +3070,11 @@ export component ListWindow inherits Window {
                                         } else {
                                             root.artwork-browser-selected-path = item.path;
                                             root.artwork-browser-selected-name = item.name;
-                                            root.request-artwork-detail(item.path);
+                                            if root.umu-directory-picker-target == "new-game-path" {
+                                                root.artwork-browser-selected-valid = true;
+                                            } else {
+                                                root.request-artwork-detail(item.path);
+                                            }
                                         }
                                     }
                                 }
@@ -2393,12 +3091,15 @@ export component ListWindow inherits Window {
                                 spacing: 8px;
                                 Image {
                                     vertical-stretch: 1;
+                                    visible: root.umu-directory-picker-target == "";
                                     source: root.artwork-browser-selected-preview;
                                     image-fit: contain;
                                 }
                                 Text {
                                     horizontal-stretch: 1;
-                                    text: root.artwork-browser-selected-name != "" ? root.artwork-browser-selected-name : root.localize("Selecciona una imagen", "Select an image");
+                                    text: root.umu-directory-picker-target == "new-game-path" ? (root.artwork-browser-selected-name != "" ? root.artwork-browser-selected-name : root.localize("Selecciona un archivo ejecutable.", "Select an executable file."))
+                                        : root.umu-directory-picker-target != "" ? root.localize("Navega hasta la carpeta que quieres elegir.", "Navigate to the folder you want to select.")
+                                        : root.artwork-browser-selected-name != "" ? root.artwork-browser-selected-name : root.localize("Selecciona una imagen", "Select an image");
                                     color: Theme.text;
                                     wrap: word-wrap;
                                     horizontal-alignment: center;
@@ -2423,15 +3124,18 @@ export component ListWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: 8px;
-                        Text { text: root.artwork-browser-selected-path; color: Theme.muted; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                        Text { text: root.umu-directory-picker-target != "" && root.umu-directory-picker-target != "new-game-path" ? root.artwork-folder : root.artwork-browser-selected-path; color: Theme.muted; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
                         artwork_browser_use_button := DockButton {
                             property <int> focus-serial: root.artwork-browser-toolbar-focus-serial;
-                            text: root.artwork-importing ? root.localize("Cargando…", "Importing…") : root.localize("Usar imagen", "Use image");
-                            enabled: !root.artwork-importing && root.artwork-browser-selected-valid;
+                            text: root.artwork-importing ? root.localize("Cargando…", "Importing…") : root.umu-directory-picker-target == "new-game-path" ? root.localize("Usar archivo", "Use file") : root.umu-directory-picker-target != "" ? root.localize("Usar esta carpeta", "Use this folder") : root.localize("Usar imagen", "Use image");
+                            enabled: !root.artwork-importing && (root.umu-directory-picker-target == "new-game-path" ? root.artwork-browser-selected-valid : (root.umu-directory-picker-target != "" || root.artwork-browser-selected-valid));
                             init => { if root.artwork-browser-toolbar-focus-index == 5 { self.focus(); } }
                             changed focus-serial => { if root.artwork-browser-toolbar-focus-index == 5 { self.focus(); } }
                             changed has-focus => { if self.has-focus { root.artwork-browser-toolbar-focus-index = 5; } }
-                            clicked => { root.artwork-location = root.artwork-browser-selected-path; root.import-artwork(); }
+                            clicked => {
+                                if root.umu-directory-picker-target != "" { root.choose-umu-directory(); }
+                                else { root.artwork-location = root.artwork-browser-selected-path; root.import-artwork(); }
+                            }
                         }
                     }
                 }
@@ -2443,11 +3147,12 @@ export component ListWindow inherits Window {
                             x: 0px; y: 0px; width: parent.width; padding: 14px; spacing: 8px;
                             Text { text: root.localize("Fuente y búsqueda", "Source and search"); color: Theme.text; font-size: 15px; font-weight: 600; }
                             HorizontalLayout {
-                                spacing: 12px; alignment: start;
+                                horizontal-stretch: 1; spacing: 12px; alignment: LayoutAlignment.stretch;
                                 VerticalLayout {
-                                    spacing: 4px;
+                                    horizontal-stretch: 1; spacing: 4px;
                                     Text { text: root.localize("Campo de imagen", "Artwork field"); color: Theme.text; font-weight: 600; }
                                     RadioOptions {
+                                        horizontal-stretch: 1;
                                         editor-focus-index: 7; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial;
                                         navigation-active: root.showing-artwork && !root.artwork-browsing; focus-selected(index) => { root.artwork-navigation-target = index; }
                                         options: [root.artwork-field-label("cover"), root.artwork-field-label("square_cover"), root.artwork-field-label("logo"), root.artwork-field-label("banner"), root.artwork-field-label("banner_secondary")];
@@ -2456,27 +3161,29 @@ export component ListWindow inherits Window {
                                     }
                                 }
                                 VerticalLayout {
-                                    spacing: 4px;
+                                    horizontal-stretch: 1; spacing: 4px;
                                     Text { text: root.localize("Proveedor de imágenes", "Artwork provider"); color: Theme.text; font-weight: 600; }
                                     RadioOptions {
+                                        horizontal-stretch: 1;
                                         editor-focus-index: 8; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial;
                                         navigation-active: root.showing-artwork && !root.artwork-browsing; focus-selected(index) => { root.artwork-navigation-target = index; }
-                                        options: [root.artwork-provider-label("steamgriddb"), root.artwork-provider-label("steam"), root.artwork-provider-label("igdb"), root.artwork-provider-label("wikidata"), root.artwork-provider-label("steam-metadata")];
-                                        selected-index: root.artwork-provider == "steam" ? 1 : root.artwork-provider == "igdb" ? 2 : root.artwork-provider == "wikidata" ? 3 : root.artwork-provider == "steam-metadata" ? 4 : 0;
+                                        options: root.artwork-field == "banner" || root.artwork-field == "banner_secondary" ? [root.artwork-provider-label("steamgriddb"), root.artwork-provider-label("steam"), root.artwork-provider-label("wallhaven"), root.artwork-provider-label("igdb"), root.artwork-provider-label("wikidata"), root.artwork-provider-label("steam-metadata")] : [root.artwork-provider-label("steamgriddb"), root.artwork-provider-label("steam"), root.artwork-provider-label("igdb"), root.artwork-provider-label("wikidata"), root.artwork-provider-label("steam-metadata")];
+                                        selected-index: root.artwork-provider == "steam" ? 1 : root.artwork-provider == "wallhaven" ? 2 : root.artwork-provider == "igdb" ? (root.artwork-field == "banner" || root.artwork-field == "banner_secondary" ? 3 : 2) : root.artwork-provider == "wikidata" ? (root.artwork-field == "banner" || root.artwork-field == "banner_secondary" ? 4 : 3) : root.artwork-provider == "steam-metadata" ? (root.artwork-field == "banner" || root.artwork-field == "banner_secondary" ? 5 : 4) : 0;
                                         selected(item, index) => { root.artwork-provider = root.artwork-provider-value(item); }
                                     }
                                 }
                                 VerticalLayout {
-                                    vertical-stretch: 1; alignment: center; spacing: 8px;
+                                    horizontal-stretch: 1; vertical-stretch: 1; alignment: center; spacing: 8px;
                                     artwork_query_input := LibraryField { focus-on-request: root.showing-artwork && !root.artwork-browsing && !root.picking-category-icon; property <int> focus-serial: root.artwork-query-focus-serial; navigation-focus-index: 9; navigation-focus-target: root.artwork-navigation-target; navigation-focus-serial: root.artwork-navigation-serial; navigation-active: root.showing-artwork && !root.artwork-browsing; focus-selected(index) => { root.artwork-navigation-target = index; } enabled: !root.artwork-importing; horizontal-stretch: 1; model-text <=> root.artwork-query; placeholder-text: root.localize("Buscar juego…", "Search games…"); changed focus-serial => { self.focus(); } changed has-focus => { if self.has-focus { root.text-input-focused = true; } } }
                                     EditorNavButton {
-                                        editor-focus-index: 10; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial;
+                                        horizontal-stretch: 1;
+                                        editor-focus-index: 13; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial;
                                         navigation-active: root.showing-artwork && !root.artwork-browsing; focus-selected(index) => { root.artwork-navigation-target = index; }
                                         enabled: !root.artwork-importing;
                                         text: root.localize("Buscar", "Search");
                                         clicked => {
                                             if root.artwork-provider == "wikidata" || root.artwork-provider == "steam-metadata" { root.search-metadata(root.artwork-provider, root.artwork-query); }
-                                            else { root.search-artwork(root.artwork-provider, root.artwork-query, root.artwork-field); }
+                                            else { root.artwork-page = 1; root.artwork-last-page = 1; root.artwork-page-loading = false; root.search-artwork(root.artwork-provider, root.artwork-query, root.artwork-field, 1); }
                                         }
                                     }
                                 }
@@ -2542,13 +3249,14 @@ export component ListWindow inherits Window {
                     spacing: 12px;
                     horizontal-stretch: 1;
                     Text { text: root.save-message != "" ? root.save-message : root.localize("Los cambios se guardan automáticamente.", "Changes save automatically."); color: Theme.muted; horizontal-stretch: 1; vertical-alignment: center; }
-                    EditorNavButton { width: 152px; content-padding: 16px; editor-focus-index: 11; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial; navigation-active: root.showing-artwork; focus-selected(index) => { root.artwork-navigation-target = index; } enabled: !root.artwork-importing; text: root.localize("Volver al editor", "Back to editor"); clicked => { root.showing-artwork = false; root.showing-editor = true; } }
+                    EditorNavButton { width: 152px; content-padding: 16px; editor-focus-index: 13; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial; navigation-active: root.showing-artwork; focus-selected(index) => { root.artwork-navigation-target = index; } enabled: !root.artwork-importing; text: root.localize("Volver al editor", "Back to editor"); clicked => { root.showing-artwork = false; root.showing-editor = true; } }
+                    EditorNavButton { visible: root.artwork-provider == "wallhaven" && root.artwork-page < root.artwork-last-page; width: 152px; content-padding: 16px; editor-focus-index: 13; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial; navigation-active: root.showing-artwork; focus-selected(index) => { root.artwork-navigation-target = index; } enabled: !root.artwork-importing && !root.artwork-page-loading; text: root.artwork-page-loading ? root.localize("Cargando…", "Loading…") : root.localize("Cargar más", "Load more"); clicked => { if !root.artwork-page-loading { root.artwork-page-loading = true; root.search-artwork(root.artwork-provider, root.artwork-query, root.artwork-field, root.artwork-page + 1); } } }
                 }
             }
             EditorNavButton { x: parent.width - 56px; y: 20px; width: 36px; height: 36px; editor-focus-index: 1; editor-focus-target: root.artwork-navigation-target; editor-focus-serial: root.artwork-navigation-serial; navigation-active: root.showing-artwork; focus-selected(index) => { root.artwork-navigation-target = index; } text: "×"; accessible-label: root.localize("Cerrar", "Close"); clicked => { root.cancel-edit(); } }
         }
 
-        if root.showing-activity: Rectangle {
+        if root.showing-activity || root.closing-panel-kind == "activity": Rectangle {
             vertical-stretch: 1; background: Theme.surface; border-radius: 0px;
             EditorNavButton { x: 20px; y: 20px; width: 36px; height: 36px; editor-focus-index: 0; editor-focus-target: root.activity-focus-target; editor-focus-serial: root.activity-focus-serial; navigation-active: root.showing-activity; focus-selected(index) => { root.activity-focus-target = index; } text: "←"; accessible-label: root.localize("Volver", "Back"); clicked => { root.back(); } }
             Text { x: 72px; y: 20px; width: parent.width - 156px; height: 36px; text: root.localize("Actividad", "Activity"); color: Theme.text; font-size: 18px; font-weight: 700; vertical-alignment: center; }
@@ -2579,35 +3287,110 @@ export component ListWindow inherits Window {
             EditorNavButton { x: parent.width - 56px; y: 20px; width: 36px; height: 36px; editor-focus-index: 1; editor-focus-target: root.activity-focus-target; editor-focus-serial: root.activity-focus-serial; navigation-active: root.showing-activity; focus-selected(index) => { root.activity-focus-target = index; } text: "×"; accessible-label: root.localize("Cerrar", "Close"); clicked => { root.cancel-edit(); } }
         }
 
-        if root.showing-add-game: Rectangle {
+        if (root.showing-add-game && !root.showing-artwork) || root.closing-panel-kind == "add-game": Rectangle {
             vertical-stretch: 1; background: Theme.surface; border-radius: 14px;
             VerticalLayout {
-                padding: 28px; spacing: 12px;
-                Text { text: root.localize("Añadir juego local", "Add local game"); color: Theme.text; font-size: 28px; font-weight: 700; }
-                Text { text: root.localize("Nombre", "Name"); color: Theme.muted; }
-                new_title_input := LibraryField { accessible-label: root.localize("Nombre del juego", "Game name"); model-text <=> root.new-title;  changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
-                Text { text: root.localize("Archivo .sh o .AppImage", ".sh or .AppImage file"); color: Theme.muted; }
-                new_path_input := LibraryField { accessible-label: root.localize("Ejecutable local", "Local executable"); model-text <=> root.new-path;  changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
-                Text { text: root.localize("Argumentos", "Arguments"); color: Theme.muted; }
-                new_arguments_input := LibraryField { accessible-label: root.localize("Argumentos", "Arguments"); model-text <=> root.new-arguments;  changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
-                Text { text: root.localize("Directorio de trabajo (opcional)", "Working directory (optional)"); color: Theme.muted; }
-                new_cwd_input := LibraryField { accessible-label: root.localize("Directorio de trabajo", "Working directory"); model-text <=> root.new-cwd;  changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
+                padding: 20px; spacing: 8px;
                 HorizontalLayout {
+                    Text { horizontal-stretch: 1; text: root.localize("Añadir juego", "Add game"); color: Theme.text; font-size: 24px; font-weight: 700; vertical-alignment: center; }
+                    DockButton { width: 40px; text-size: 22px; text: "×"; label: root.localize("Cerrar", "Close"); clicked => { root.back(); } }
+                }
+                if root.new-game-step == 0: VerticalLayout {
+                    spacing: 10px;
+                    Text { text: root.localize("¿Qué quieres añadir?", "What do you want to add?"); color: Theme.text; font-size: 20px; font-weight: 600; }
+                    Text { text: root.localize("Elige el tipo de juego para mostrar sus opciones de lanzamiento.", "Choose the game type to see its launch options."); color: Theme.muted; wrap: word-wrap; }
+                    DockButton { text: root.localize("Juego de Windows (.exe) · UMU Launcher", "Windows game (.exe) · UMU Launcher"); clicked => { root.new-game-use-umu = true; root.new-game-step = 1; } }
+                    DockButton { text: root.localize("Aplicación Linux (.sh o .AppImage)", "Linux application (.sh or .AppImage)"); clicked => { root.new-game-use-umu = false; root.new-game-step = 1; } }
+                }
+                if root.new-game-step == 1: ScrollView {
+                    vertical-stretch: 1; horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                    VerticalLayout {
+                        width: parent.width; spacing: 6px; alignment: start;
+                        DockButton { text: root.localize("← Cambiar tipo", "← Change type"); clicked => { root.new-game-step = 0; } }
+                        Text { text: root.localize("Nombre", "Name"); color: Theme.muted; }
+                        new_title_input := LibraryField { accessible-label: root.localize("Nombre del juego", "Game name"); model-text <=> root.new-title; changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
+                        Text { text: root.new-game-use-umu ? root.localize("Archivo .exe", ".exe file") : root.localize("Archivo .sh o .AppImage", ".sh or .AppImage file"); color: Theme.muted; }
+                        HorizontalLayout {
+                            new_path_input := LibraryField { horizontal-stretch: 1; accessible-label: root.new-game-use-umu ? root.localize("Ejecutable .exe", ".exe executable") : root.localize("Ejecutable local", "Local executable"); model-text <=> root.new-path; changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
+                            DockButton { text: root.localize("Buscar…", "Browse…"); clicked => { root.begin-umu-directory-picker("new-game-path"); } }
+                        }
+                        Text { text: root.localize("Argumentos", "Arguments"); color: Theme.muted; }
+                        new_arguments_input := LibraryField { accessible-label: root.localize("Argumentos", "Arguments"); model-text <=> root.new-arguments; changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
+                        Text { text: root.localize("Directorio de trabajo (opcional)", "Working directory (optional)"); color: Theme.muted; }
+                        new_cwd_input := LibraryField { accessible-label: root.localize("Directorio de trabajo", "Working directory"); model-text <=> root.new-cwd; changed has-focus => { if root.showing-add-game { root.text-input-focused = self.has-focus; } } }
+                        VerticalLayout {
+                            spacing: 2px; alignment: start;
+                            Text { text: root.localize("Categorías (opcional)", "Categories (optional)"); color: Theme.muted; }
+                            if root.new-game-category-choices.length == 0: Text {
+                                text: root.localize("Crea categorías en Ajustes → Categorías.", "Create categories in Settings → Categories.");
+                                color: Theme.muted; wrap: word-wrap;
+                            }
+                            for category[index] in root.new-game-category-choices: CheckBox {
+                                height: 36px; text: category.name; checked: category.checked;
+                                toggled => { root.new-game-category-toggled(index, self.checked); }
+                            }
+                        }
+                        if root.new-game-use-umu: VerticalLayout {
+                            spacing: 4px; alignment: start;
+                            Text { text: root.localize("Prefix del juego (WINEPREFIX)", "Game prefix (WINEPREFIX)"); color: Theme.muted; }
+                            HorizontalLayout {
+                                LibraryField { horizontal-stretch: 1; accessible-label: root.localize("Ruta del prefix WINEPREFIX", "WINEPREFIX prefix path"); model-text <=> root.new-umu-prefix-path; }
+                                DockButton { text: root.localize("Buscar…", "Browse…"); clicked => { root.begin-umu-directory-picker("new-prefix"); } }
+                            }
+                            Text { text: root.localize("UMU creará el prefix en esta carpeta al iniciar el juego.", "UMU creates the prefix in this folder when the game starts."); color: Theme.muted; wrap: word-wrap; }
+                            Text { text: root.localize("Ubicación predeterminada", "Default location"); color: Theme.muted; }
+                            HorizontalLayout {
+                                for profile in root.umu-prefix-profiles: RadioOption {
+                                    option-label: profile.name + (profile.id == root.umu-default-prefix-profile ? root.localize(" · Predeterminado", " · Default") : "");
+                                    selected: root.new-umu-prefix-profile == profile.id;
+                                    chosen => { root.new-umu-prefix-profile = profile.id; }
+                                }
+                            }
+                            if root.umu-prefix-profiles.length == 0: Text { text: root.localize("Crea una ubicación en Ajustes → UMU.", "Create a default location in Settings → UMU."); color: Theme.muted; wrap: word-wrap; }
+                            Text { text: root.localize("Versión de Proton", "Proton version"); color: Theme.muted; }
+                            ComboBox {
+                                horizontal-stretch: 1; height: 40px;
+                                model: root.umu-proton-options;
+                                current-index <=> root.new-umu-proton-index;
+                                accessible-label: root.localize("Versión de Proton", "Proton version");
+                                selected(value) => {
+                                    if root.new-umu-proton-index >= 0 && root.new-umu-proton-index < root.umu-proton-paths.length {
+                                        root.new-umu-proton-path = root.umu-proton-paths[root.new-umu-proton-index];
+                                    }
+                                }
+                            }
+                            CheckBox { text: root.localize("Usar MangoHud", "Use MangoHud"); checked <=> root.new-umu-mangohud; }
+                            CheckBox { text: root.localize("Usar GameMode", "Use GameMode"); checked <=> root.new-umu-gamemode; }
+                            CheckBox { text: root.localize("Usar controlador Wayland", "Use Wayland driver"); checked <=> root.new-umu-wayland-driver; }
+                            Text { text: root.localize("Comando o script previo al lanzamiento", "Pre-launch command or script"); color: Theme.muted; }
+                            HorizontalLayout {
+                                LibraryField { horizontal-stretch: 1; accessible-label: root.localize("Comando o script previo al lanzamiento", "Pre-launch command or script"); model-text <=> root.new-umu-pre-launch-script; }
+                                DockButton { text: root.localize("Buscar…", "Browse…"); clicked => { root.begin-umu-directory-picker("new-pre-launch-script"); } }
+                            }
+                            Text { text: root.localize("Comando o script posterior al lanzamiento", "Post-launch command or script"); color: Theme.muted; }
+                            HorizontalLayout {
+                                LibraryField { horizontal-stretch: 1; accessible-label: root.localize("Comando o script posterior al lanzamiento", "Post-launch command or script"); model-text <=> root.new-umu-post-launch-script; }
+                                DockButton { text: root.localize("Buscar…", "Browse…"); clicked => { root.begin-umu-directory-picker("new-post-launch-script"); } }
+                            }
+                        }
+                    }
+                }
+                if root.new-game-step == 1: HorizontalLayout {
                     Text { text: root.save-message; color: Theme.muted; horizontal-stretch: 1; vertical-alignment: center; }
                     DockButton { text: root.localize("Añadir", "Add"); clicked => { root.add-game(); } }
                 }
             }
         }
 
-        if root.showing-settings: Rectangle {
+        if (root.showing-settings && !root.showing-artwork) || root.closing-panel-kind == "settings": Rectangle {
             vertical-stretch: 1;
             background: Theme.window;
-            border-radius: 24px;
+            border-radius: 0px;
             border-width: 1px;
             border-color: Theme.text.with-alpha(0.08);
             Rectangle {
                 x: 0px; y: 2px; width: parent.width; height: parent.height;
-                background: #0000002e; border-radius: 24px; z: -1;
+                background: #0000002e; border-radius: 0px; z: -1;
             }
             Text { x: 24px; y: 20px; width: parent.width - 48px; height: 34px; text: root.localize("Ajustes de Estante", "Estante settings"); color: Theme.text; font-size: 26px; font-weight: 700; }
                 HorizontalLayout {
@@ -2615,7 +3398,7 @@ export component ListWindow inherits Window {
                     spacing: 0px; padding-left: 8px; padding-top: 19px;
                     VerticalLayout {
                         width: min(180px, root.width * 0.19); vertical-stretch: 1; spacing: 8px; alignment: start;
-                        for page[i] in [0, 3, 2, 1, 4]: DockButton {
+                        for page[i] in [0, 3, 2, 1, 4, 5, 6]: DockButton {
                             private property <bool> active-page: root.settings-section == page;
                             private property <int> focus-request: root.settings-sidebar-focus-request;
                             init => { if self.active-page { self.focus(); } }
@@ -2626,7 +3409,7 @@ export component ListWindow inherits Window {
                                 else if self.active-page { root.settings-sidebar-focused = false; }
                             }
                             height: 40px; border-radius: 20px; button-radius: 20px; plain: true;
-                            text: [root.localize("Globales", "General"), root.localize("Escaneo y scraping", "Scanning and scraping"), root.localize("Categorías", "Categories"), root.localize("Lista", "List"), root.localize("Cuadrícula", "Grid")][i];
+                            text: [root.localize("Globales", "General"), root.localize("Escaneo y scraping", "Scanning and scraping"), root.localize("Categorías", "Categories"), root.localize("Lista", "List"), root.localize("Cuadrícula", "Grid"), root.localize("Conectividad", "Connectivity"), "UMU"][i];
                             background: root.settings-section == page ? Theme.accent : Theme.button;
                             foreground: root.settings-section == page ? Theme.accent-foreground : Theme.text;
                             clicked => { root.settings-section = page; settings-scroll.content-y = 0px; }
@@ -2701,6 +3484,196 @@ export component ListWindow inherits Window {
                             igdb_client_secret_input := LibraryField { accessible-label: "IGDB Client Secret"; placeholder-text: "Client Secret"; model-text <=> root.igdb-client-secret; input-type: password; changed has-focus => { if root.showing-settings { root.text-input-focused = self.has-focus; } } }
                         }
                     }
+                }
+                if root.settings-section == 6: VerticalLayout {
+                    alignment: start; spacing: 12px;
+                    Text { text: root.localize("Perfiles de prefijo UMU", "UMU prefix profiles"); color: Theme.text; font-size: 24px; font-weight: 700; }
+                    Text { text: root.localize("Proton predeterminado para juegos nuevos", "Default Proton for new games"); color: Theme.muted; }
+                    ComboBox {
+                        horizontal-stretch: 1; height: 40px;
+                        model: root.umu-proton-options;
+                        current-index <=> root.umu-default-proton-index;
+                        accessible-label: root.localize("Proton predeterminado para juegos nuevos", "Default Proton for new games");
+                        selected(value) => {
+                            if root.umu-default-proton-index >= 0 && root.umu-default-proton-index < root.umu-proton-paths.length {
+                                root.umu-default-proton-path = root.umu-proton-paths[root.umu-default-proton-index];
+                                root.save-umu-default-proton(root.umu-default-proton-path);
+                            }
+                        }
+                    }
+                    Text { text: root.localize("Estas rutas son carpetas base. Cada juego recibe su propia carpeta WINEPREFIX, editable en su ficha; UMU crea el prefijo al primer lanzamiento.", "These are base folders. Each game gets its own WINEPREFIX folder, editable in its details; UMU creates the prefix on first launch."); color: Theme.muted; wrap: word-wrap; }
+                    for profile in root.umu-prefix-profiles: VerticalLayout {
+                        spacing: 4px;
+                        Rectangle {
+                            height: 66px; background: Theme.surface; border-radius: 10px;
+                            HorizontalLayout {
+                                padding: 10px; spacing: 10px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1; spacing: 3px;
+                                    Text { text: profile.name + (profile.id == root.umu-default-prefix-profile ? root.localize(" · Predeterminado", " · Default") : ""); color: Theme.text; font-weight: 700; }
+                                    Text { text: profile.path; color: Theme.muted; overflow: elide; }
+                                }
+                                DockButton {
+                                    width: 110px;
+                                    text: root.umu-expanded-profile-id == profile.id ? root.localize("Ocultar juegos", "Hide games") : root.localize("Ver juegos", "Show games");
+                                    clicked => { root.umu-expanded-profile-id = root.umu-expanded-profile-id == profile.id ? "" : profile.id; }
+                                }
+                                DockButton { width: 68px; text: root.localize("Editar", "Edit"); clicked => { root.umu-profile-edit-id = profile.id; root.umu-profile-edit-name = profile.name; root.umu-profile-edit-path = profile.path; root.umu-profile-default-checked = profile.id == root.umu-default-prefix-profile; } }
+                                DockButton { width: 76px; text: root.localize("Eliminar", "Delete"); enabled: !profile.in-use; clicked => { root.delete-umu-profile(profile.id); } }
+                            }
+                        }
+                        if root.umu-expanded-profile-id == profile.id: ScrollView {
+                            height: 180px; horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text { visible: profile.games-count == 0; text: root.localize("Este perfil no tiene juegos asignados.", "This profile has no assigned games."); color: Theme.muted; }
+                                for game in root.umu-profile-games: Rectangle {
+                                    height: 44px; visible: game.profile-id == profile.id; background: Theme.surface; border-radius: 8px;
+                                    HorizontalLayout {
+                                        padding-left: 12px; padding-right: 10px; spacing: 10px;
+                                        Text { horizontal-stretch: 1; text: game.title; color: Theme.text; vertical-alignment: center; }
+                                        DockButton { width: 76px; text: root.localize("Editar", "Edit"); enabled: !root.game-session-active; clicked => { root.edit-umu-profile-game(game.game-id); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.settings-section == 5: VerticalLayout {
+                    alignment: start; spacing: 10px;
+                    Text { text: root.localize("Conectividad", "Connectivity"); color: Theme.text; font-size: 24px; font-weight: 700; }
+                    Text { text: root.localize("Controla las radios del sistema para Wi‑Fi y Bluetooth.", "Control the system Wi-Fi and Bluetooth radios."); color: Theme.muted; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        connectivity-wifi-group := SettingGroup {
+                            expanded: false; horizontal-stretch: 1;
+                            navigation-column: 0; navigation-index: 0; navigation-enabled: root.showing-settings && root.settings-section == 5;
+                            navigation-target: root.settings-focus-target; navigation-focus-y: root.settings-focus-y; navigation-focus-children: true;
+                            spatial-position-changed(index, y) => { root.update-settings-position(index, y); }
+                            spatial-navigation(column, y, direction) => { root.move-settings-focus(column, y, direction); }
+                            spatial-focus-requested(index, y) => { if index == 0 { wifi-control.focus(); } }
+                            header-focus-changed(index, focused, y) => { if focused { root.settings-focus-target = index; root.settings-focus-y = y; } }
+                            title: "Wi‑Fi";
+                            Text {
+                                color: Theme.muted; wrap: word-wrap;
+                                text: !root.connectivity-loaded ? root.localize("Consultando el estado…", "Checking status…")
+                                    : !root.wifi-available ? root.localize("NetworkManager no está disponible.", "NetworkManager is unavailable.")
+                                    : !root.wifi-hardware-enabled ? root.localize("La radio Wi‑Fi está bloqueada por hardware.", "The Wi-Fi radio is blocked by hardware.")
+                                    : root.wifi-connected ? root.localize("Conectado a una red Wi‑Fi.", "Connected to a Wi-Fi network.")
+                                    : root.wifi-enabled ? root.localize("Wi‑Fi está activado, sin conexión.", "Wi-Fi is on, not connected.")
+                                    : root.localize("Wi‑Fi está desactivado.", "Wi-Fi is off.");
+                            }
+                            wifi-control := DockButton {
+                                height: 48px; horizontal-stretch: 1; primary: root.wifi-available && root.wifi-hardware-enabled && root.wifi-enabled;
+                                enabled: !root.connectivity-busy && root.connectivity-loaded;
+                                text: root.connectivity-busy || !root.connectivity-loaded ? root.localize("Consultando…", "Checking…")
+                                    : !root.wifi-available ? root.localize("Volver a consultar", "Check again")
+                                    : !root.wifi-hardware-enabled ? root.localize("Actualizar estado", "Refresh status")
+                                    : root.wifi-enabled ? root.localize("Desactivar Wi‑Fi", "Turn Wi-Fi off")
+                                    : root.localize("Activar Wi‑Fi", "Turn Wi-Fi on");
+                                clicked => {
+                                    if root.wifi-available && root.wifi-hardware-enabled { root.set-wifi-enabled(!root.wifi-enabled); }
+                                    else { root.connectivity-loaded = false; root.connectivity-busy = true; root.connectivity-error = ""; root.refresh-connectivity(); }
+                                }
+                            }
+                        }
+                        connectivity-bluetooth-group := SettingGroup {
+                            expanded: false; horizontal-stretch: 1;
+                            navigation-column: 1; navigation-index: 1; navigation-enabled: root.showing-settings && root.settings-section == 5;
+                            navigation-target: root.settings-focus-target; navigation-focus-y: root.settings-focus-y; navigation-focus-children: true;
+                            spatial-position-changed(index, y) => { root.update-settings-position(index, y); }
+                            spatial-navigation(column, y, direction) => { root.move-settings-focus(column, y, direction); }
+                            spatial-focus-requested(index, y) => { if index == 1 { bluetooth-control.focus(); } }
+                            header-focus-changed(index, focused, y) => { if focused { root.settings-focus-target = index; root.settings-focus-y = y; } }
+                            title: "Bluetooth";
+                            Text {
+                                color: Theme.muted; wrap: word-wrap;
+                                text: !root.connectivity-loaded ? root.localize("Consultando el estado…", "Checking status…")
+                                    : !root.bluetooth-available ? root.localize("BlueZ no detecta un controlador Bluetooth.", "BlueZ cannot find a Bluetooth controller.")
+                                    : root.bluetooth-enabled ? root.localize("Bluetooth está activado.", "Bluetooth is on.")
+                                    : root.localize("Bluetooth está desactivado.", "Bluetooth is off.");
+                            }
+                            bluetooth-control := DockButton {
+                                height: 48px; horizontal-stretch: 1; primary: root.bluetooth-available && root.bluetooth-enabled;
+                                enabled: !root.connectivity-busy && root.connectivity-loaded;
+                                text: root.connectivity-busy || !root.connectivity-loaded ? root.localize("Consultando…", "Checking…")
+                                    : !root.bluetooth-available ? root.localize("Volver a consultar", "Check again")
+                                    : root.bluetooth-enabled ? root.localize("Desactivar Bluetooth", "Turn Bluetooth off")
+                                    : root.localize("Activar Bluetooth", "Turn Bluetooth on");
+                                clicked => {
+                                    if root.bluetooth-available { root.set-bluetooth-enabled(!root.bluetooth-enabled); }
+                                    else { root.connectivity-loaded = false; root.connectivity-busy = true; root.connectivity-error = ""; root.refresh-connectivity(); }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                DockButton {
+                                    horizontal-stretch: 1; height: 44px;
+                                    enabled: root.bluetooth-available && root.bluetooth-enabled && !root.connectivity-busy;
+                                    text: root.bluetooth-discoverable ? root.localize("Ocultar dispositivo", "Hide device") : root.localize("Hacer visible", "Make discoverable");
+                                    clicked => { root.set-bluetooth-discoverable(!root.bluetooth-discoverable); }
+                                }
+                                DockButton {
+                                    horizontal-stretch: 1; height: 44px;
+                                    enabled: root.bluetooth-available && root.bluetooth-enabled && !root.connectivity-busy;
+                                    text: root.bluetooth-pairable ? root.localize("Dejar de aceptar pares", "Stop accepting pairs") : root.localize("Aceptar emparejamientos", "Accept pairings");
+                                    clicked => { root.set-bluetooth-pairable(!root.bluetooth-pairable); }
+                                }
+                            }
+                            Text {
+                                text: root.localize("La visibilidad y los nuevos emparejamientos se desactivan al cabo de 2 minutos.", "Visibility and new pairings turn off after 2 minutes.");
+                                color: Theme.muted; wrap: word-wrap;
+                            }
+                            DockButton {
+                                height: 48px; horizontal-stretch: 1;
+                                enabled: root.bluetooth-available && root.bluetooth-enabled && !root.connectivity-busy;
+                                text: root.bluetooth-scanning ? root.localize("Buscando dispositivos…", "Searching for devices…") : root.localize("Buscar dispositivos cercanos", "Find nearby devices");
+                                clicked => { root.bluetooth-scanning = true; root.connectivity-error = ""; root.scan-bluetooth(); }
+                            }
+                            Text { text: root.localize("Dispositivos emparejados o cercanos", "Paired or nearby devices"); color: Theme.text; font-weight: 600; }
+                            if root.bluetooth-devices.length == 0: Text {
+                                text: root.bluetooth-scanning ? root.localize("Buscando dispositivos…", "Searching for devices…") : root.localize("No hay dispositivos. Inicia una búsqueda.", "No devices found. Start a scan.");
+                                color: Theme.muted; wrap: word-wrap;
+                            }
+                            for device[i] in root.bluetooth-devices: Rectangle {
+                                horizontal-stretch: 1; height: 72px;
+                                background: Theme.surface; border-radius: 12px;
+                                border-width: 1px; border-color: Theme.text.with-alpha(0.1);
+                                HorizontalLayout {
+                                    padding: 8px; spacing: 8px; alignment: center;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1; alignment: center; spacing: 2px;
+                                        Text { text: device.name; color: Theme.text; font-weight: 600; overflow: elide; }
+                                        Text {
+                                            text: device.address + " · " + (device.connected ? root.localize("Conectado", "Connected") : device.paired ? root.localize("Emparejado", "Paired") : root.localize("Cercano", "Nearby"));
+                                            color: Theme.muted; font-size: 12px; overflow: elide;
+                                        }
+                                    }
+                                    DockButton {
+                                        width: 112px; height: 44px;
+                                        enabled: root.bluetooth-available && root.bluetooth-enabled && !root.connectivity-busy;
+                                        text: device.connected ? root.localize("Desconectar", "Disconnect") : device.paired ? root.localize("Conectar", "Connect") : root.localize("Emparejar", "Pair");
+                                        clicked => { root.bluetooth-device-action(device.address, device.connected ? "disconnect" : device.paired ? "connect" : "pair"); }
+                                    }
+                                    if device.paired: DockButton {
+                                        width: 96px; height: 44px;
+                                        enabled: root.bluetooth-available && !root.connectivity-busy;
+                                        text: root.localize("Olvidar", "Forget");
+                                        clicked => { root.bluetooth-device-action(device.address, "remove"); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.localize("El estado se consulta en el sistema; estos controles requieren NetworkManager (nmcli) y BlueZ (bluetoothctl).", "Status is read from the system; these controls require NetworkManager (nmcli) and BlueZ (bluetoothctl).");
+                        color: Theme.muted; wrap: word-wrap;
+                    }
+                    DockButton {
+                        width: 150px; text: root.connectivity-busy ? root.localize("Consultando…", "Checking…") : root.localize("Actualizar estado", "Refresh status");
+                        enabled: !root.connectivity-busy; clicked => { root.connectivity-loaded = false; root.connectivity-busy = true; root.connectivity-error = ""; root.refresh-connectivity(); }
+                    }
+                    if root.connectivity-error != "": Text { text: root.connectivity-error; color: #ff7b82; wrap: word-wrap; }
                 }
                 if root.settings-section == 0: VerticalLayout {
                     alignment: start; spacing: 10px;
@@ -2859,6 +3832,19 @@ export component ListWindow inherits Window {
                                     }
                                 }
                             }
+                            global-date-group := SettingGroup {
+                                navigation-column: 0; navigation-index: 6; navigation-enabled: root.showing-settings && root.settings-section == 0; navigation-focus-children: false;
+                                navigation-target: root.settings-focus-target; navigation-focus-y: root.settings-focus-y;
+                                spatial-position-changed(index, y) => { root.update-settings-position(index, y); }
+                                spatial-navigation(column, y, direction) => { root.move-settings-focus(column, y, direction); }
+                                header-focus-changed(index, focused, y) => { if focused { root.settings-focus-target = index; root.settings-focus-y = y; } }
+                                title: root.localize("Formato de fecha", "Date format");
+                                RadioOptions {
+                                    options: ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"];
+                                    selected-index: root.date-format == "mdy" ? 1 : root.date-format == "ymd" ? 2 : 0;
+                                    selected(value, index) => { root.date-format = index == 1 ? "mdy" : index == 2 ? "ymd" : "dmy"; }
+                                }
+                            }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1; alignment: start; spacing: 12px;
@@ -2886,12 +3872,22 @@ export component ListWindow inherits Window {
                                     selected(value, index) => { root.library-layout = index == 1 ? "grid" : "list"; root.request-settings-autosave(); }
                                 }
                                 Text { text: root.localize("Tema de color", "Color theme"); color: Theme.text; }
-                                RadioOptions {
-                                    options: [root.localize("Predeterminado", "Default"), root.localize("Combinación 176", "Combination 176"), root.localize("Combinación 143", "Combination 143")];
-                                    selected-index: root.color-theme == "combination-176" ? 1 : root.color-theme == "combination-143" ? 2 : 0;
-                                    selected(value, index) => { root.color-theme = index == 1 ? "combination-176" : index == 2 ? "combination-143" : "default"; }
+                                ScrollView {
+                                    height: 252px; horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                                    GridLayout {
+                                        width: parent.width; spacing: 8px;
+                                        for theme-id[index] in root.color-theme-ids: ThemePaletteCard {
+                                            row: Math.floor(index / 2); col: Math.mod(index, 2);
+                                            horizontal-stretch: 1;
+                                            theme-id: theme-id;
+                                            title: root.color-theme-names[index];
+                                            selected: root.color-theme == theme-id;
+                                            chosen => { root.color-theme = theme-id; }
+                                        }
+                                    }
                                 }
                                 CheckBox { visible: root.color-theme == "default"; text: root.localize("Tonos pastel", "Pastel colors"); checked: root.pastel-theme; toggled => { root.pastel-theme = self.checked; } }
+                                CheckBox { text: root.localize("Widget del último juego jugado", "Last played game widget"); checked: root.show-last-played-widget; toggled => { root.show-last-played-widget = self.checked; } }
                             }
                             global-background-source-group := SettingGroup {
                                 navigation-column: 1; navigation-index: 8; navigation-enabled: root.showing-settings && root.settings-section == 0; navigation-focus-children: false;
@@ -2965,49 +3961,13 @@ export component ListWindow inherits Window {
                             title: root.localize("Categoría predeterminada", "Default category");
                             RadioOptions {
                                 options: root.categories;
-                                selected-index: root.category-edit-index;
-                                selected(value, index) => { root.category-edit-index = index; }
+                                selected-index: root.category-default-index;
+                                selected(value, index) => { root.category-default-index = index; root.category-default-selection = value; }
                             }
                             DockButton {
-                                text: root.choice-label("Usar como predeterminada", "Set as default", root.managed-category == root.primary-category);
-                                enabled: root.managed-category != "";
-                                clicked => { root.manage-category("primary", root.managed-category, ""); }
-                            }
-                        }
-                        category-icons-group := SettingGroup {
-                            navigation-column: 0; navigation-index: 3; navigation-enabled: root.showing-settings && root.settings-section == 2; navigation-focus-children: false;
-                            navigation-target: root.settings-focus-target; navigation-focus-y: root.settings-focus-y;
-                            spatial-position-changed(index, y) => { root.update-settings-position(index, y); }
-                            spatial-navigation(column, y, direction) => { root.move-settings-focus(column, y, direction); }
-                            header-focus-changed(index, focused, y) => { if focused { root.settings-focus-target = index; root.settings-focus-y = y; } }
-                            title: root.localize("Iconos de categorías", "Category icons");
-                            Text { text: root.localize("Icono para categoría", "Icon for category"); color: Theme.muted; }
-                            RadioOptions {
-                                options: root.categories;
-                                selected-index: root.category-edit-index;
-                                selected(value, index) => { root.category-edit-index = index; }
-                            }
-                            Image { height: 48px; source: root.category-icons[root.category-edit-index]; image-fit: contain; }
-                            LibraryField { placeholder-text: root.localize("Ruta del icono local", "Local icon path"); model-text <=> root.icon-path; changed has-focus => { if root.showing-settings { root.text-input-focused = self.has-focus; } } }
-                            HorizontalLayout {
-                                DockButton { text: root.localize("Explorar…", "Browse…"); clicked => {
-                                    root.picking-category-icon = true; root.showing-settings = false; root.showing-artwork = true; root.artwork-browsing = true;
-                                    root.browse-artwork-folder(root.artwork-pictures != "" ? root.artwork-pictures : root.artwork-home);
-                                } }
-                                DockButton { text: root.localize("Usar icono local", "Use local icon"); enabled: root.icon-path != ""; clicked => { root.manage-category("icon", root.managed-category, root.icon-path); } }
-                                DockButton { text: root.localize("Quitar icono", "Remove icon"); clicked => { root.manage-category("clear-icon", root.managed-category, ""); } }
-                            }
-                            RadioOptions {
-                                horizontal: true;
-                                options: ["Bootstrap Icons", "Iconify", "Simple Icons"];
-                                selected-index: root.icon-provider == "iconify" ? 1 : root.icon-provider == "simpleicons" ? 2 : 0;
-                                selected(value, index) => { root.icon-provider = index == 1 ? "iconify" : index == 2 ? "simpleicons" : "bootstrap"; }
-                            }
-                            LibraryField { placeholder-text: root.localize("Buscar icono (en inglés)", "Search icons (in English)"); model-text <=> root.icon-query; changed has-focus => { if root.showing-settings { root.text-input-focused = self.has-focus; } } }
-                            DockButton { text: root.localize("Buscar iconos", "Search icons"); enabled: !root.icon-busy && root.icon-query != ""; clicked => { root.search-icons(); } }
-                            if root.icon-results.length > 0: ListView {
-                                height: 200px;
-                                for option[index] in root.icon-results: DockButton { text: option; enabled: !root.icon-busy; clicked => { root.choose-icon(index); } }
+                                text: root.choice-label("Usar como predeterminada", "Set as default", root.category-default-selection == root.primary-category);
+                                enabled: root.category-default-index > 0 && root.category-default-index < root.categories.length;
+                                clicked => { root.manage-category("primary", root.category-default-selection, ""); }
                             }
                         }
                     }
@@ -3022,12 +3982,13 @@ export component ListWindow inherits Window {
                         HorizontalLayout {
                             spacing: 8px;
                             RadioOptions {
+                                horizontal-stretch: 1;
                                 options: root.categories;
                                 selected-index: root.category-edit-index;
                                 selected(value, index) => { root.category-edit-index = index; }
                             }
-                            DockButton { text: "↑"; accessible-label: root.localize("Mover categoría arriba", "Move category up"); enabled: root.category-edit-index > 1; clicked => { root.manage-category("up", (root.categories.length > root.category-edit-index ? root.categories[root.category-edit-index] : ""), ""); } }
-                            DockButton { text: "↓"; accessible-label: root.localize("Mover categoría abajo", "Move category down"); enabled: root.category-edit-index > 0 && root.category-edit-index + 1 < root.categories.length; clicked => { root.manage-category("down", (root.categories.length > root.category-edit-index ? root.categories[root.category-edit-index] : ""), ""); } }
+                            DockButton { width: 40px; text: "↑"; accessible-label: root.localize("Mover categoría arriba", "Move category up"); enabled: root.category-edit-index > 1; clicked => { root.manage-category("up", (root.categories.length > root.category-edit-index ? root.categories[root.category-edit-index] : ""), ""); } }
+                            DockButton { width: 40px; text: "↓"; accessible-label: root.localize("Mover categoría abajo", "Move category down"); enabled: root.category-edit-index > 0 && root.category-edit-index + 1 < root.categories.length; clicked => { root.manage-category("down", (root.categories.length > root.category-edit-index ? root.categories[root.category-edit-index] : ""), ""); } }
                         }
                         if root.managed-category != "": VerticalLayout {
                             spacing: 8px;
@@ -3109,9 +4070,16 @@ export component ListWindow inherits Window {
                                 spatial-position-changed(index, y) => { root.update-settings-position(index, y); }
                                 spatial-navigation(column, y, direction) => { root.move-settings-focus(column, y, direction); }
                                 header-focus-changed(index, focused, y) => { if focused { root.settings-focus-target = index; root.settings-focus-y = y; } }
-                                spatial-focus-requested(index, y) => { if index == 5 { grid-launcher-check.focus-control(); } }
+                                spatial-focus-requested(index, y) => {
+                                    if index == 5 {
+                                        let base = root.settings-row-y-5 + grid-information-group.content-origin-y;
+                                        let target = root.closest-settings-row(y, root.settings-row-y-5 + 32px, base + grid-game-information-check.y + grid-game-information-check.height / 2, base + grid-launcher-check.y + grid-launcher-check.height / 2, 0px, 0px, 3, 0);
+                                        if target == 0 { grid-information-group.focus-header(); } else if target == 1 { grid-game-information-check.focus-control(); } else { grid-launcher-check.focus-control(); }
+                                    }
+                                }
                                 title: root.localize("Información del juego", "Game information");
-                                grid-launcher-check := SettingCheck { text: root.localize("Datos del lanzador", "Launcher details"); checked <=> root.grid-launcher-details; }
+                                grid-game-information-check := SettingCheck { text: root.localize("Mostrar información del juego", "Show game information"); checked <=> root.grid-show-game-information; focus-changed(focused) => { if focused { root.settings-focus-target = 5; root.settings-focus-y = root.settings-row-y-5 + grid-information-group.content-origin-y + self.y + self.height / 2; } } }
+                                grid-launcher-check := SettingCheck { text: root.localize("Datos del lanzador", "Launcher details"); checked <=> root.grid-launcher-details; focus-changed(focused) => { if focused { root.settings-focus-target = 5; root.settings-focus-y = root.settings-row-y-5 + grid-information-group.content-origin-y + self.y + self.height / 2; } } }
                             }
                             grid-pagination-group := SettingGroup {
                                 expanded: false; flat: false; horizontal-stretch: 1;
@@ -3423,6 +4391,23 @@ export component ListWindow inherits Window {
                 }
                 }
                 }
+                if root.settings-section == 6: Rectangle {
+                    horizontal-stretch: 1; height: 250px; background: Theme.surface; border-radius: 12px;
+                    VerticalLayout {
+                        padding: 16px; spacing: 8px;
+                        Text { text: root.umu-profile-edit-id == "" ? root.localize("Crear perfil", "Create profile") : root.localize("Editar perfil", "Edit profile"); color: Theme.text; font-size: 18px; font-weight: 700; }
+                        LibraryField { accessible-label: root.localize("Nombre del perfil", "Profile name"); model-text <=> root.umu-profile-edit-name; }
+                        HorizontalLayout {
+                            LibraryField { horizontal-stretch: 1; accessible-label: root.localize("Carpeta base de prefijos", "Prefix base folder"); model-text <=> root.umu-profile-edit-path; }
+                            DockButton { width: 100px; text: root.localize("Buscar…", "Browse…"); clicked => { root.begin-umu-directory-picker("prefix-profile"); } }
+                        }
+                        CheckBox { text: root.localize("Usar como perfil predeterminado", "Use as default profile"); checked <=> root.umu-profile-default-checked; }
+                        HorizontalLayout {
+                            DockButton { text: root.localize("Nuevo", "New"); clicked => { root.umu-profile-edit-id = ""; root.umu-profile-edit-name = ""; root.umu-profile-edit-path = ""; root.umu-profile-default-checked = false; } }
+                            DockButton { text: root.localize("Guardar perfil", "Save profile"); enabled: root.umu-profile-edit-name != "" && root.umu-profile-edit-path != ""; clicked => { root.save-umu-profile(root.umu-profile-edit-id, root.umu-profile-edit-name, root.umu-profile-edit-path, root.umu-profile-default-checked); } }
+                        }
+                    }
+                }
             }
         }
             HorizontalLayout {
@@ -3631,6 +4616,9 @@ export component ListWindow inherits Window {
                     if event.kind == PointerEventKind.down { root.controller-input-active = false; root.gamepad-toolbar-focus = false; root.user-activity(); }
                     EventResult.reject
                 }
+            }
+            if root.closing-panel-kind != "": TouchArea {
+                x: 0px; y: 0px; width: root.width; height: root.height;
             }
             if root.virtual-cursor-visible: Text {
                 z: 10000;

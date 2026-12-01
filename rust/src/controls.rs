@@ -78,12 +78,13 @@ type Update = unsafe extern "C" fn();
 type PumpEvents = unsafe extern "C" fn();
 type Hint = unsafe extern "C" fn(*const c_char, *const c_char) -> c_int;
 
-const GAMEPAD_BUTTON_ACTIONS: [(c_int, &str); 14] = [
+const GAMEPAD_BUTTON_ACTIONS: [(c_int, &str); 15] = [
     (0, "confirm"),
     (1, "back"),
     (2, "play"),
     (3, "save"),
     (4, "search"),
+    (5, "home"),
     (6, "menu"),
     (7, "left_stick"),
     (8, "right_stick"),
@@ -252,10 +253,15 @@ impl Gamepad {
                 self.cursor_axis = (0, 0);
                 self.scroll_axis = (0, 0);
                 self.neutral_ready = false;
-                self.repeater.update(BTreeSet::new(), Instant::now());
+                let background_buttons = if pressed.contains("home") {
+                    BTreeSet::from(["home"])
+                } else {
+                    BTreeSet::new()
+                };
+                let actions = self.repeater.update(background_buttons, Instant::now());
                 self.bumpers.update(&BTreeSet::new());
                 self.sticks.update(&BTreeSet::new());
-                return Vec::new();
+                return actions;
             }
             if !self.neutral_ready {
                 self.neutral_ready = pressed.is_empty();
@@ -349,6 +355,7 @@ mod tests {
                 (2, "play"),
                 (3, "save"),
                 (4, "search"),
+                (5, "home"),
                 (6, "menu"),
                 (7, "left_stick"),
                 (8, "right_stick"),

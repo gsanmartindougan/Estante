@@ -345,12 +345,13 @@ fn details_cover_settings_can_select_the_game_logo() {
     } else {
         "Carátula de la ficha"
     };
-    let _details_cover = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+    let details_cover = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
         &window,
         details_cover_label,
     )
     .next()
     .expect("the List settings should expose the details-cover group");
+    details_cover.invoke_accessible_default_action();
     let logo_label = if window.get_english_ui() {
         "Logo"
     } else {
@@ -366,6 +367,62 @@ fn details_cover_settings_can_select_the_game_logo() {
 
     assert_eq!(window.get_cover_format(), "logo");
     assert_eq!(window.get_selected_cover().size(), logo.size());
+}
+
+#[test]
+fn category_default_and_management_selections_are_independent() {
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let (tx, _events) = mpsc::channel();
+    slint::platform::set_platform(Box::new(SoftwarePlatform(adapter.clone(), tx))).unwrap();
+    let root = fixture();
+    let (window, _timer) = build_window(Library::open(&root), false, None).unwrap();
+    window.show().unwrap();
+    adapter.set_size(slint::PhysicalSize::new(1280, 800));
+    window.set_showing_settings(true);
+    window.set_settings_section(2);
+
+    for label in [
+        if window.get_english_ui() {
+            "Default category"
+        } else {
+            "Categoría predeterminada"
+        },
+        if window.get_english_ui() {
+            "Categories"
+        } else {
+            "Categorías"
+        },
+    ] {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, label)
+            .find(|item| {
+                item.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+            })
+            .unwrap()
+            .invoke_accessible_default_action();
+    }
+
+    let categories = window.get_categories();
+    let favorite_index = categories
+        .iter()
+        .position(|category| category == "Favoritos")
+        .unwrap() as i32;
+    let adventure_index = categories
+        .iter()
+        .position(|category| category == "Aventura")
+        .unwrap() as i32;
+    let initial_edit_index = window.get_category_edit_index();
+    i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Favoritos")
+        .find(|item| {
+            item.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::RadioButton)
+        })
+        .unwrap()
+        .invoke_accessible_default_action();
+    assert_eq!(window.get_category_default_index(), favorite_index);
+    assert_eq!(window.get_category_edit_index(), initial_edit_index);
+
+    window.set_category_edit_index(adventure_index);
+    assert_eq!(window.get_category_edit_index(), adventure_index);
+    assert_eq!(window.get_category_default_index(), favorite_index);
 }
 
 #[test]
@@ -2280,7 +2337,7 @@ fn list_runtime_and_snapshots() {
     window.set_showing_settings(false);
     snapshot(&adapter, &root, "library-restored", 1280, 800);
     window.set_controller_input_active(true);
-    click(&window, 392., 748.);
+    click(&window, 1158., 748.);
     assert!(
         window.get_showing_settings(),
         "The toolbar must open appearance settings"
@@ -2450,12 +2507,12 @@ fn list_runtime_and_snapshots() {
     snapshot(&adapter, &root, "dock-alphabet", 1280, 800);
     let initial = window.get_letter_index();
     let initials = window.get_letters().row_count() as i32;
-    click(&window, 544., 748.);
+    click(&window, 973., 748.);
     assert_eq!(
         window.get_letter_index(),
         (initial - 1).rem_euclid(initials)
     );
-    click(&window, 586., 748.);
+    click(&window, 1000., 748.);
     assert_eq!(window.get_letter_index(), initial);
 
     snapshot(&adapter, &root, "dock-compact", 800, 600);
@@ -2464,7 +2521,7 @@ fn list_runtime_and_snapshots() {
     slint::platform::update_timers_and_animations();
     assert!(window.get_gamepad_toolbar_focus());
     assert_eq!(window.get_gamepad_toolbar_index(), 0);
-    for expected in [1, 2, 3, 5, 6, 7, 8, 9] {
+    for expected in [1, 2, 4, 5, 6, 7] {
         handle_action(&window, "right");
         slint::platform::update_timers_and_animations();
         assert_eq!(window.get_gamepad_toolbar_index(), expected);
@@ -2473,7 +2530,7 @@ fn list_runtime_and_snapshots() {
     assert!(!window.get_gamepad_toolbar_focus());
     window.invoke_focus_search();
     slint::platform::update_timers_and_animations();
-    assert_eq!(window.get_gamepad_toolbar_index(), 5);
+    assert_eq!(window.get_gamepad_toolbar_index(), 2);
     window.invoke_focus_dock_entry();
     slint::platform::update_timers_and_animations();
     assert_eq!(window.get_gamepad_toolbar_index(), 0);

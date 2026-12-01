@@ -21,3 +21,15 @@ Documento de referencia FigCraft, no inventario del estado actual de implementac
 ## Compatibilidad de mando
 
 En `rust/src/controls.rs`, SDL asigna A a detalles, X a jugar, LB/RB a cambiar categoría, Y al menú y B a salir/volver según contexto. Los gatillos mantienen navegación de categoría. Menú, categoría y acciones secundarias están conectados en `rust/src/main.rs`.
+
+## Propuesta UMU · manual y perfiles
+
+| Pieza | Uso | Estilo y tokens | Variantes y estados | Tamaño revisado | Interacción / movimiento |
+| --- | --- | --- | --- | --- | --- |
+| Formulario de juego Windows | Alta manual de juego UMU | Superficie `panel`, controles `#223247`, borde `border`, acción `blue` | Completo; incompleto/deshabilitado; error de ejecutable | 1420×900 escritorio | Nombre, ejecutable, Proton (`umu_proton_path`), carpeta de prefijo (`umu_prefix_path`), perfil base (`umu_prefix_profile`), argumentos y cwd. Corresponde a `kind=local`, `launch_mode=umu`. |
+| Selector de prefijo | Elegir carpeta base y ruta WINEPREFIX por juego | Campo del sistema de controles existente | Perfil base elegido y ruta editable | Formulario de alta | Sugiere una carpeta por juego y abre el explorador integrado para cambiarla. |
+| Lista de perfiles | Ajustes UMU | Tarjetas `panel`/`#223247`, selección `blue` | Varios perfiles, predeterminado, perfil sin juegos | 1420×900 escritorio | Crear/editar/acciones descritas; no prototipadas. |
+| Editor de perfil | Alta y edición | Campos compartidos del formulario | Nombre/ruta únicos; opción predeterminado | Panel lateral dentro de Perfiles | Guardar/cancelar anotados, no probados. |
+| Estados UMU | Formulario y perfiles | `muted` para vacío; rojo para error; texto explícito | Vacío, ejecutable no encontrado, perfil duplicado, sin perfiles | 1420×900 escritorio | Acciones de corrección/crear; cuadros estáticos. |
+
+Los nueve frames editables están en «04 · UMU · juegos manuales y perfiles»: tres de base (1420×900), tres compactos (1280×720, escalados al 80%) y tres para 1920×1080 con el contenido base centrado sin ampliarlo. Las imágenes enlazadas son exportaciones para revisión, no un prototipo interactivo.
