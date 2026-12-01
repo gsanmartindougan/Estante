@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7838a5"/><stop offset="1" stop-color="#cc3c68"/></linearGradient>
+  <linearGradient id="main" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#92e9d7"/><stop offset="1" stop-color="#cc3c68"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#92e9d7" stop-opacity=".55"/><stop offset="1" stop-color="#92e9d7" stop-opacity="0"/></radialGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#101631" flood-opacity=".42"/></filter>
+  <clipPath id="tile"><rect x="5" y="5" width="118" height="118" rx="27"/></clipPath>
+</defs>
+<rect x="5" y="5" width="118" height="118" rx="27" fill="url(#bg)"/>
+<g clip-path="url(#tile)">
+  <circle cx="96" cy="31" r="31" fill="url(#glow)"/>
+  <path d="M-4 75Q38 19 102 6h32v33Q68 49 19 130H-4z" fill="#fff" opacity=".095"/>
+  <path d="M4 104Q45 83 124 98v35H4z" fill="#07112b" opacity=".15"/>
+</g>
+<ellipse cx="64" cy="105" rx="36" ry="7" fill="#0e1633" opacity=".23"/>
+<g filter="url(#shadow)" stroke="#17213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+
+<path d="M39 37q25-20 50 0l6 24q8 17-4 31-8 10-18 9H53q-12-2-18-13-9-13-2-27z" fill="#e9e8f3" stroke="#17203f" stroke-width="5"/>
+<path d="M42 51l-9 8 12 2M87 52l10 6-12 3" fill="#d4d5e5" stroke="#17203f" stroke-width="4" stroke-linejoin="round"/>
+<path d="M48 61l8-6 6 10-8 7zM70 65l7-10 7 6-5 11z" fill="#692c79"/>
+<circle cx="55" cy="62" r="3" fill="#ff4f79"/><circle cx="77" cy="62" r="3" fill="#ff4f79"/>
+<path d="M53 82q11-9 22 0M57 81v8M65 79v11M73 81v8" fill="none" stroke="#303252" stroke-width="4" stroke-linecap="round"/>
+<path d="M61 25v-8M82 31l7-7M43 31l-6-7" stroke="#ffcb65" stroke-width="4" stroke-linecap="round"/>
+
+</g>
+<rect x="5.75" y="5.75" width="116.5" height="116.5" rx="26.25" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/>
+</svg>

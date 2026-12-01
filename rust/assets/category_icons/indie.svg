@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7e48cc"/><stop offset="1" stop-color="#f054a4"/></linearGradient>
+  <linearGradient id="main" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#65ded1"/><stop offset="1" stop-color="#f054a4"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#65ded1" stop-opacity=".55"/><stop offset="1" stop-color="#65ded1" stop-opacity="0"/></radialGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#101631" flood-opacity=".42"/></filter>
+  <clipPath id="tile"><rect x="5" y="5" width="118" height="118" rx="27"/></clipPath>
+</defs>
+<rect x="5" y="5" width="118" height="118" rx="27" fill="url(#bg)"/>
+<g clip-path="url(#tile)">
+  <circle cx="96" cy="31" r="31" fill="url(#glow)"/>
+  <path d="M-4 75Q38 19 102 6h32v33Q68 49 19 130H-4z" fill="#fff" opacity=".095"/>
+  <path d="M4 104Q45 83 124 98v35H4z" fill="#07112b" opacity=".15"/>
+</g>
+<ellipse cx="64" cy="105" rx="36" ry="7" fill="#0e1633" opacity=".23"/>
+<g filter="url(#shadow)" stroke="#17213f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+
+<path d="M33 48h62q9 0 12 9l6 26q2 10-8 10-4 0-8-5l-9-10H50l-9 10q-4 5-8 5-10 0-8-10l6-26q2-9 12-9z" fill="#f4f6ff" stroke="#16203e" stroke-width="5"/>
+<path d="M44 60v18M35 69h18" stroke="#4b74dc" stroke-width="6" stroke-linecap="round"/>
+<circle cx="86" cy="64" r="5" fill="#ff658e"/><circle cx="96" cy="74" r="5" fill="#55d8cf"/>
+<path d="M63 31l6 13 14 2-10 9 3 14-13-7-12 7 3-14-11-9 15-2z" fill="#ffd765" stroke="#16203e" stroke-width="4" stroke-linejoin="round"/>
+<path d="M24 43l3-6 3 6 6 3-6 3-3 6-3-6-6-3z" fill="#fff1a8"/>
+
+</g>
+<rect x="5.75" y="5.75" width="116.5" height="116.5" rx="26.25" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/>
+</svg>

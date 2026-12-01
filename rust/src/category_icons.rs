@@ -23,10 +23,52 @@ pub struct IconOption {
     pub author: String,
     pub license: String,
     pub provider: String,
+    pub preview_png: Option<&'static [u8]>,
 }
+
+const BUILTIN_ICONS: &[(&str, &str, &[u8])] = &[
+    ("Acción", "action", include_bytes!("../assets/category_icons/action.png")),
+    ("Aventura", "adventure", include_bytes!("../assets/category_icons/adventure.png")),
+    ("Rol", "rpg", include_bytes!("../assets/category_icons/rpg.png")),
+    ("Estrategia", "strategy", include_bytes!("../assets/category_icons/strategy.png")),
+    ("Carreras", "racing", include_bytes!("../assets/category_icons/racing.png")),
+    ("Disparos", "shooter", include_bytes!("../assets/category_icons/shooter.png")),
+    ("Indie", "indie", include_bytes!("../assets/category_icons/indie.png")),
+    ("Plataformas", "platformer", include_bytes!("../assets/category_icons/platformer.png")),
+    ("Terror", "horror", include_bytes!("../assets/category_icons/horror.png")),
+    ("Casual", "casual", include_bytes!("../assets/category_icons/casual.png")),
+    ("Deportes", "sports", include_bytes!("../assets/category_icons/sports.png")),
+    ("Puzles", "puzzle", include_bytes!("../assets/category_icons/puzzle.png")),
+    ("Simulación", "simulation", include_bytes!("../assets/category_icons/simulation.png")),
+    ("Supervivencia", "survival", include_bytes!("../assets/category_icons/survival.png")),
+    ("Lucha", "fighting", include_bytes!("../assets/category_icons/fighting.png")),
+    ("Música", "music", include_bytes!("../assets/category_icons/music.png")),
+    ("Novela visual", "visual-novel", include_bytes!("../assets/category_icons/visual-novel.png")),
+    ("Cooperativo", "coop", include_bytes!("../assets/category_icons/coop.png")),
+    ("Mundo abierto", "open-world", include_bytes!("../assets/category_icons/open-world.png")),
+    ("Retro", "retro", include_bytes!("../assets/category_icons/retro.png")),
+    ("Arcade", "arcade", include_bytes!("../assets/category_icons/arcade.png")),
+    ("Sandbox", "sandbox", include_bytes!("../assets/category_icons/sandbox.png")),
+    ("Multijugador", "multiplayer", include_bytes!("../assets/category_icons/multiplayer.png")),
+    ("Ciencia ficción", "scifi", include_bytes!("../assets/category_icons/scifi.png")),
+];
 
 pub fn search(provider: &str, query: &str, cache: &Path) -> Result<Vec<IconOption>, String> {
     let query = query.trim();
+    if provider == "estante" {
+        return Ok(BUILTIN_ICONS
+            .iter()
+            .map(|(name, slug, preview_png)| IconOption {
+                name: (*name).into(),
+                url: format!("builtin://{slug}"),
+                source: "Predefinido en Estante".into(),
+                author: "Estante contributors".into(),
+                license: "CC0-1.0".into(),
+                provider: "estante".into(),
+                preview_png: Some(preview_png),
+            })
+            .collect());
+    }
     if query.is_empty() {
         return Ok(Vec::new());
     }
@@ -80,6 +122,7 @@ fn search_simple_icons(query: &str, cache: &Path) -> Result<Vec<IconOption>, Str
                 author: "Simple Icons contributors".into(),
                 license: "CC0-1.0".into(),
                 provider: "simpleicons".into(),
+                preview_png: None,
             })
         })
         .take(40)
@@ -146,6 +189,7 @@ fn search_bootstrap(query: &str, cache: &Path) -> Result<Vec<IconOption>, String
             author: "The Bootstrap Authors".into(),
             license: "MIT".into(),
             provider: "bootstrap".into(),
+            preview_png: None,
         })
         .collect())
 }
@@ -203,6 +247,7 @@ fn search_iconify(query: &str, cache: &Path) -> Result<Vec<IconOption>, String> 
                     .unwrap_or_default()
                     .to_owned(),
                 provider: "iconify".into(),
+                preview_png: None,
             }
         })
         .take(40)
@@ -224,12 +269,32 @@ pub fn download(option: &IconOption, cache: &Path) -> Result<PathBuf, String> {
             .url
             .strip_prefix(SIMPLE_ICONS_ROOT)
             .is_some_and(simple_slug_valid),
+        "estante" => option
+            .url
+            .strip_prefix("builtin://")
+            .is_some_and(|slug| BUILTIN_ICONS.iter().any(|(_, known, _)| *known == slug)),
         _ => false,
     };
     if !url_is_valid {
         return Err("Dirección de icono no válida.".into());
     }
     fs::create_dir_all(cache).map_err(|error| error.to_string())?;
+    if option.provider == "estante" {
+        let slug = option.url.strip_prefix("builtin://").ok_or("Icono predefinido no válido.")?;
+        let bytes = BUILTIN_ICONS
+            .iter()
+            .find(|(_, known, _)| *known == slug)
+            .map(|(_, _, bytes)| *bytes)
+            .ok_or("Icono predefinido no disponible.")?;
+        let target = cache.join(format!("icon-estante-{slug}.png"));
+        if target.is_file() {
+            return Ok(target);
+        }
+        let temporary = target.with_extension("tmp.png");
+        fs::write(&temporary, bytes).map_err(|error| error.to_string())?;
+        fs::rename(temporary, &target).map_err(|error| error.to_string())?;
+        return Ok(target);
+    }
     let identity = if option.provider == "simpleicons" {
         option.url.trim_start_matches(SIMPLE_ICONS_ROOT).to_owned()
     } else {

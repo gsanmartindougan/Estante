@@ -36,6 +36,62 @@ pub(super) fn register_settings_callbacks(window: &ListWindow, context: Settings
     let category_filter_before_draft = context.category_filter_before_draft;
     let category_edit_before_draft = context.category_edit_before_draft;
     let games_for_umu = context.games.clone();
+    let root_for_default_proton = root.clone();
+    let weak_for_default_proton = weak_window.clone();
+    window.on_save_umu_default_proton(move |path| {
+        let Some(window) = weak_for_default_proton.upgrade() else {
+            return;
+        };
+        if !can_save {
+            return;
+        }
+        if !window
+            .get_umu_proton_paths()
+            .iter()
+            .any(|candidate| candidate.as_str() == path.as_str())
+        {
+            set_status(
+                &window,
+                "Selecciona una versión de Proton detectada o guardada.",
+                "Select a detected or saved Proton version.",
+            );
+            return;
+        }
+        let mut settings = match Library::open(root_for_default_proton.clone()).settings() {
+            Ok(value) if value.is_object() => value,
+            Ok(_) => {
+                set_status(
+                    &window,
+                    "Los ajustes deben ser un objeto JSON.",
+                    "Settings must be a JSON object.",
+                );
+                return;
+            }
+            Err(error) => {
+                set_status_error(
+                    &window,
+                    "No se pudieron leer los ajustes: ",
+                    "Could not read settings: ",
+                    error,
+                );
+                return;
+            }
+        };
+        settings["umu_default_proton_path"] = json!(path.as_str());
+        match Library::save_settings_at(&root_for_default_proton, &settings) {
+            Ok(()) => set_status(
+                &window,
+                "Proton predeterminado de UMU guardado.",
+                "Default UMU Proton saved.",
+            ),
+            Err(error) => set_status_error(
+                &window,
+                "No se pudo guardar Proton predeterminado: ",
+                "Could not save default Proton: ",
+                error,
+            ),
+        }
+    });
     let root_for_umu = root.clone();
     let weak_for_umu = weak_window.clone();
     window.on_save_umu_profile(move |id, name, path, make_default| {
@@ -203,12 +259,21 @@ pub(super) fn register_settings_callbacks(window: &ListWindow, context: Settings
         }
     });
     let weak_for_umu_choose = weak_window.clone();
+    let root_for_umu_choose = root.clone();
     window.on_choose_umu_directory(move || {
         let Some(window) = weak_for_umu_choose.upgrade() else {
             return;
         };
         let target = window.get_umu_directory_picker_target().to_string();
-        if target == "new-game-path" {
+        if matches!(
+            target.as_str(),
+            "new-game-path"
+                | "new-pre-launch-script"
+                | "new-post-launch-script"
+                | "edit-pre-launch-script"
+                | "edit-post-launch-script"
+                | "run-prefix-program"
+        ) {
             let selected =
                 std::path::PathBuf::from(window.get_artwork_browser_selected_path().to_string());
             let selected = match selected.canonicalize() {
@@ -235,20 +300,72 @@ pub(super) fn register_settings_callbacks(window: &ListWindow, context: Settings
                 .extension()
                 .and_then(|extension| extension.to_str())
                 .map(str::to_ascii_lowercase);
-            let supported = if window.get_new_game_use_umu() {
-                extension.as_deref() == Some("exe")
-            } else {
-                matches!(extension.as_deref(), Some("sh" | "appimage"))
-            };
-            if !supported {
-                set_status(
-                    &window,
-                    "El archivo no coincide con el tipo de juego seleccionado.",
-                    "The file does not match the selected game type.",
-                );
-                return;
+            let selected_path = selected.to_string_lossy().into_owned();
+            let selected_command = shell_quote(&selected_path);
+            match target.as_str() {
+                "new-game-path" => {
+                    let supported = if window.get_new_game_use_umu() {
+                        extension.as_deref() == Some("exe")
+                    } else {
+                        matches!(extension.as_deref(), Some("sh" | "appimage"))
+                    };
+                    if !supported {
+                        set_status(
+                            &window,
+                            "El archivo no coincide con el tipo de juego seleccionado.",
+                            "The file does not match the selected game type.",
+                        );
+                        return;
+                    }
+                    window.set_new_path(selected_path.into());
+                }
+                "new-pre-launch-script" => {
+                    window.set_new_umu_pre_launch_script(selected_command.into());
+                }
+                "new-post-launch-script" => {
+                    window.set_new_umu_post_launch_script(selected_command.into());
+                }
+                "edit-pre-launch-script" => {
+                    window.set_edit_umu_pre_launch_script(selected_command.into());
+                }
+                "edit-post-launch-script" => {
+                    window.set_edit_umu_post_launch_script(selected_command.into());
+                }
+                "run-prefix-program" => {
+                    if extension.as_deref() != Some("exe") {
+                        set_status(
+                            &window,
+                            "Selecciona un archivo .exe.",
+                            "Select a .exe file.",
+                        );
+                        return;
+                    }
+                    if window.get_game_session_active() {
+                        set_status(
+                            &window,
+                            "Cierra el juego antes de ejecutar otra aplicación en el prefix.",
+                            "Close the game before running another application in its prefix.",
+                        );
+                        return;
+                    }
+                    if let Err(error) = launch_umu_prefix_tool(
+                        &window,
+                        &root_for_umu_choose,
+                        window.get_edit_id().as_str(),
+                        "run-prefix-program",
+                        Some(std::path::Path::new(&selected_path)),
+                    ) {
+                        set_status_error(
+                            &window,
+                            "No se pudo ejecutar el programa en el prefix: ",
+                            "Could not run the program in the prefix: ",
+                            error,
+                        );
+                        return;
+                    }
+                }
+                _ => unreachable!(),
             }
-            window.set_new_path(selected.to_string_lossy().into_owned().into());
             window.set_umu_directory_picker_target("".into());
             window.set_artwork_browsing(false);
             window.set_showing_artwork(false);
@@ -287,6 +404,35 @@ pub(super) fn register_settings_callbacks(window: &ListWindow, context: Settings
         window.set_umu_directory_picker_target("".into());
         window.set_artwork_browsing(false);
         window.set_showing_artwork(false);
+    });
+    let weak_for_umu_tool = weak_window.clone();
+    let root_for_umu_tool = root.clone();
+    window.on_run_umu_prefix_tool(move |game_id, action| {
+        let Some(window) = weak_for_umu_tool.upgrade() else {
+            return;
+        };
+        if window.get_game_session_active() {
+            set_status(
+                &window,
+                "Cierra el juego antes de abrir una herramienta del prefix.",
+                "Close the game before opening a prefix tool.",
+            );
+            return;
+        }
+        if let Err(error) = launch_umu_prefix_tool(
+            &window,
+            &root_for_umu_tool,
+            game_id.as_str(),
+            action.as_str(),
+            None,
+        ) {
+            set_status_error(
+                &window,
+                "No se pudo abrir la herramienta del prefix: ",
+                "Could not open the prefix tool: ",
+                error,
+            );
+        }
     });
     let save_notice_generation = Rc::new(std::cell::Cell::new(0_u64));
     let save_notice_generation_for_save = save_notice_generation.clone();
@@ -501,4 +647,141 @@ pub(super) fn register_settings_callbacks(window: &ListWindow, context: Settings
             window.invoke_save_settings();
         }
     });
+}
+
+fn launch_umu_prefix_tool(
+    window: &ListWindow,
+    root: &std::path::Path,
+    game_id: &str,
+    action: &str,
+    program: Option<&std::path::Path>,
+) -> std::io::Result<()> {
+    let library = Library::open(root.to_path_buf());
+    let game = library
+        .games()
+        .into_iter()
+        .find(|game| game.id() == game_id)
+        .ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::NotFound, "Game no longer exists")
+        })?;
+    if game.kind() != "local" || game.field("launch_mode") != Some("umu") {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "Prefix tools are available only for manually added UMU games",
+        ));
+    }
+
+    let settings = library.settings()?;
+    let profiles = crate::prefix_profiles::parse_prefix_profiles(&settings)
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error.to_string()))?;
+    let profile = crate::prefix_profiles::resolve_prefix_profile(
+        &settings,
+        &profiles,
+        game.field("umu_prefix_profile"),
+    )
+    .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error.to_string()))?
+    .ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "UMU prefix profile is missing",
+        )
+    })?;
+    let mut prefix = game
+        .field("umu_prefix_path")
+        .filter(|path| !path.trim().is_empty())
+        .map(super::super::editor::expand_user_path)
+        .unwrap_or_else(|| super::super::editor::expand_user_path(&profile.path.to_string_lossy()));
+    if !prefix.is_absolute() {
+        prefix = root.join(prefix);
+    }
+    let proton =
+        super::super::editor::expand_user_path(game.field("umu_proton_path").unwrap_or_default());
+    let tool = match action {
+        "winetricks" => crate::umu::PrefixTool::Winetricks,
+        "winecfg" => crate::umu::PrefixTool::Winecfg,
+        "run-prefix-program" => crate::umu::PrefixTool::Program(program.ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Choose a .exe program to run",
+            )
+        })?),
+        _ => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Unknown UMU prefix tool",
+            ));
+        }
+    };
+    let mut command = crate::umu::build_prefix_tool_command(
+        &proton,
+        &prefix,
+        game.field("umu_game_id").unwrap_or("umu-default"),
+        game.field("umu_store").unwrap_or("none"),
+        game.data()
+            .get("umu_wayland_driver")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        tool,
+    )?;
+    if action == "run-prefix-program" {
+        if let Some(parent) = program.and_then(std::path::Path::parent) {
+            command.current_dir(parent);
+        }
+    }
+    let logs = root.join("logs");
+    std::fs::create_dir_all(&logs)?;
+    let log = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("launch.log"))?;
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::from(log.try_clone()?))
+        .stderr(std::process::Stdio::from(log));
+    let mut child = command.spawn()?;
+
+    let (label, english_label) = match action {
+        "winetricks" => ("Winetricks", "Winetricks"),
+        "winecfg" => ("winecfg", "winecfg"),
+        _ => ("El programa", "The program"),
+    };
+    window.set_save_message(
+        if window.get_english_ui() {
+            format!("Opening {english_label}…")
+        } else {
+            format!("Abriendo {label}…")
+        }
+        .into(),
+    );
+    let weak = window.as_weak();
+    std::thread::spawn(move || {
+        let (message, english) = match child.wait() {
+            Ok(status) if status.success() => (
+                format!("{label} terminó."),
+                format!("{english_label} finished."),
+            ),
+            Ok(status) => {
+                let code = status
+                    .code()
+                    .map_or("desconocido".into(), |code| code.to_string());
+                let english_code = status
+                    .code()
+                    .map_or("unknown".into(), |code| code.to_string());
+                (
+                    format!("{label} terminó con código {code}."),
+                    format!("{english_label} exited with code {english_code}."),
+                )
+            }
+            Err(error) => (
+                format!("No se pudo esperar a la herramienta: {error}"),
+                format!("Could not wait for the tool: {error}"),
+            ),
+        };
+        let _ = weak.upgrade_in_event_loop(move |window| set_status(&window, &message, &english));
+    });
+    Ok(())
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
 }

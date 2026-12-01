@@ -1,5 +1,17 @@
 use super::super::*;
 
+fn icon_preview(bytes: &[u8]) -> slint::Image {
+    let Ok(pixels) = image::load_from_memory(bytes) else {
+        return slint::Image::default();
+    };
+    let pixels = pixels.into_rgba8();
+    slint::Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+        pixels.as_raw(),
+        pixels.width(),
+        pixels.height(),
+    ))
+}
+
 pub(super) struct RuntimeTimerContext {
     pub(super) root: PathBuf,
     pub(super) category_draft: Rc<RefCell<Option<CategoryDraftDirectory>>>,
@@ -293,9 +305,11 @@ pub(super) fn start_runtime_timer(
                         match result {
                             Ok(found) => {
                                 let labels = found.iter().map(|item| format!("{} · {} · {}", item.name, item.author, item.license).into()).collect::<Vec<_>>();
+                                let previews = found.iter().map(|item| item.preview_png.map(icon_preview).unwrap_or_default()).collect::<Vec<_>>();
                                 if found.is_empty() { set_status(&window, "Sin resultados.", "No results."); }
                                 *options.borrow_mut() = found;
                                 window.set_icon_results(ModelRc::new(VecModel::from(labels)));
+                                window.set_icon_result_icons(ModelRc::new(VecModel::from(previews)));
                             }
                             Err(error) => set_status_error(&window, "Error al buscar iconos: ", "Icon search failed: ", error),
                         }

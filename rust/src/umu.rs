@@ -5,6 +5,12 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
+pub enum PrefixTool<'a> {
+    Winetricks,
+    Winecfg,
+    Program(&'a Path),
+}
+
 /// Construct `umu-run <executable> <args...>` with the selected Proton and
 /// prefix configured in the child process environment.
 ///
@@ -20,6 +26,9 @@ pub fn build_command(
     executable: &Path,
     args: &[OsString],
     cwd: Option<&Path>,
+    mangohud: bool,
+    gamemode: bool,
+    wayland_driver: bool,
 ) -> io::Result<Command> {
     if !proton_path.as_os_str().is_empty() {
         validate_path_value(proton_path, "Proton path")?;
@@ -36,18 +45,94 @@ pub fn build_command(
     validate_value(gameid, "GAMEID")?;
     validate_value(store, "STORE")?;
 
-    let mut command = Command::new(resolve_umu_run()?);
+    let umu_run = resolve_umu_run()?;
+    let mut command = if mangohud {
+        let mut command = Command::new("mangohud");
+        if gamemode {
+            command.arg("gamemoderun");
+        }
+        command.arg(&umu_run);
+        command
+    } else if gamemode {
+        let mut command = Command::new("gamemoderun");
+        command.arg(&umu_run);
+        command
+    } else {
+        Command::new(&umu_run)
+    };
     command
         .arg(executable)
         .args(args)
         .env("WINEPREFIX", wineprefix)
         .env("GAMEID", gameid)
         .env("STORE", store);
+    if wayland_driver {
+        command.env("PROTON_ENABLE_WAYLAND", "1");
+    } else {
+        command.env_remove("PROTON_ENABLE_WAYLAND");
+    }
     if !proton_path.as_os_str().is_empty() {
         command.env("PROTONPATH", proton_path);
     }
     if let Some(path) = cwd {
         command.current_dir(path);
+    }
+    Ok(command)
+}
+
+pub fn build_prefix_tool_command(
+    proton_path: &Path,
+    wineprefix: &Path,
+    gameid: &str,
+    store: &str,
+    wayland_driver: bool,
+    tool: PrefixTool<'_>,
+) -> io::Result<Command> {
+    if !proton_path.as_os_str().is_empty() {
+        validate_path_value(proton_path, "Proton path")?;
+    }
+    if !proton_path.as_os_str().is_empty() && proton_path != Path::new("GE-Proton") {
+        require_dir(proton_path, "Proton path")?;
+        require_file(&proton_path.join("proton"), "Proton executable")?;
+    }
+    validate_path_value(wineprefix, "WINEPREFIX")?;
+    validate_value(gameid, "GAMEID")?;
+    validate_value(store, "STORE")?;
+
+    let mut command = Command::new(resolve_umu_run()?);
+    let (gameid, store) = match tool {
+        PrefixTool::Winetricks => {
+            command.arg("");
+            ("winetricks-gui", "none")
+        }
+        PrefixTool::Winecfg => {
+            command.arg("winecfg");
+            (gameid, store)
+        }
+        PrefixTool::Program(path) => {
+            require_file(path, "program executable")?;
+            if path
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .is_none_or(|extension| !extension.eq_ignore_ascii_case("exe"))
+            {
+                return Err(input_error("program must be a .exe file".into()));
+            }
+            command.arg(path);
+            (gameid, store)
+        }
+    };
+    command
+        .env("WINEPREFIX", wineprefix)
+        .env("GAMEID", gameid)
+        .env("STORE", store);
+    if wayland_driver {
+        command.env("PROTON_ENABLE_WAYLAND", "1");
+    } else {
+        command.env_remove("PROTON_ENABLE_WAYLAND");
+    }
+    if !proton_path.as_os_str().is_empty() {
+        command.env("PROTONPATH", proton_path);
     }
     Ok(command)
 }

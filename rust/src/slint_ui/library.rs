@@ -1,20 +1,21 @@
 use super::*;
 
 pub(super) fn set_categories(window: &ListWindow, library: &Library, categories: &[String]) {
-    window.set_primary_category(library.primary_category().unwrap_or_default().into());
-    let names = std::iter::once("Todos").chain(categories.iter().map(String::as_str));
-    let icons = std::iter::once("")
-        .chain(categories.iter().map(String::as_str))
-        .map(|name| {
-            library
-                .category_icon_path(name)
-                .and_then(|path| Image::load_from_path(&path).ok())
-                .unwrap_or_default()
-        })
+    let primary = library.primary_category().unwrap_or_default();
+    window.set_primary_category(primary.into());
+    let names = std::iter::once("Todos".to_owned())
+        .chain(categories.iter().cloned())
         .collect::<Vec<_>>();
-    window.set_category_icons(ModelRc::new(VecModel::from(icons)));
+    let selected = window.get_category_default_selection().to_string();
+    let index = names
+        .iter()
+        .position(|name| name == &selected)
+        .or_else(|| names.iter().position(|name| name == primary))
+        .unwrap_or(0);
+    window.set_category_default_selection(names[index].clone().into());
+    window.set_category_default_index(index as i32);
     window.set_categories(ModelRc::new(VecModel::from(
-        names.map(Into::into).collect::<Vec<_>>(),
+        names.into_iter().map(Into::into).collect::<Vec<_>>(),
     )));
 }
 
@@ -144,16 +145,47 @@ pub(super) fn sync_recent_games_widget(window: &ListWindow, library: &Library, g
 
 pub(super) fn sync_umu_profiles(window: &ListWindow, settings: &Value, games: &[Game]) {
     let profiles = crate::prefix_profiles::parse_prefix_profiles(settings).unwrap_or_default();
+    window.set_umu_profile_games(ModelRc::new(VecModel::from(
+        games
+            .iter()
+            .filter(|game| game.kind() == "local" && game.field("launch_mode") == Some("umu"))
+            .filter_map(|game| {
+                game.field("umu_prefix_profile")
+                    .map(|profile_id| UmuProfileGameRow {
+                        profile_id: profile_id.into(),
+                        game_id: game.id().into(),
+                        title: game.title().into(),
+                    })
+            })
+            .collect::<Vec<_>>(),
+    )));
     window.set_umu_prefix_profiles(ModelRc::new(VecModel::from(
-        profiles.iter().map(|profile| PrefixProfileRow {
-            id: profile.id.clone().into(),
-            name: profile.name.clone().into(),
-            path: profile.path.to_string_lossy().into_owned().into(),
-            in_use: games.iter().any(|game| game.field("umu_prefix_profile") == Some(profile.id.as_str())),
-        }).collect::<Vec<_>>(),
+        profiles
+            .iter()
+            .map(|profile| PrefixProfileRow {
+                id: profile.id.clone().into(),
+                name: profile.name.clone().into(),
+                path: profile.path.to_string_lossy().into_owned().into(),
+                in_use: games
+                    .iter()
+                    .any(|game| game.field("umu_prefix_profile") == Some(profile.id.as_str())),
+                games_count: games
+                    .iter()
+                    .filter(|game| {
+                        game.kind() == "local"
+                            && game.field("launch_mode") == Some("umu")
+                            && game.field("umu_prefix_profile") == Some(profile.id.as_str())
+                    })
+                    .count() as i32,
+            })
+            .collect::<Vec<_>>(),
     )));
     window.set_umu_default_prefix_profile(
-        settings.get("umu_default_prefix_profile").and_then(Value::as_str).unwrap_or_default().into()
+        settings
+            .get("umu_default_prefix_profile")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .into(),
     );
 }
 

@@ -80,3 +80,19 @@ GitHub confirma los tres assets de `v0.5.0`: https://github.com/gsanmartindougan
 - [x] Compilar Slint en release y comprobar que el archivo fuente no incluye módulos Python ni Qt.
 
 La aplicación principal no usa Python en ejecución. Los scripts Python restantes son utilidades de desarrollo, instalación, empaquetado y generación de materiales de marca.
+
+# Objetivo: Wallhaven para fondos
+
+- [x] WALL-01 · Integrar búsqueda pública de Wallhaven como proveedor de fondos con filtros SFW, General, 16:9 y resolución mínima 1920×1080.
+- [x] WALL-02 · Reutilizar la descarga y vista previa existentes, validar hosts de imagen y documentar el recorrido.
+- [x] WALL-03 · Compilar la versión release para entregar al usuario.
+- [x] WALL-04 · Añadir «Cargar más» con paginación Wallhaven, acumulando resultados y respetando cancelación y navegación.
+
+La paginación acumula resultados, descarga vistas previas solo para las nuevas
+imágenes y permite activar «Cargar más» con ratón, teclado o mando. La última
+compilación release y `git diff --check` terminaron correctamente. No se
+ejecutaron pruebas automatizadas ni validación visual de la interfaz.
+
+Cobertura del flujo: `docs/backend-manual.md`. `git diff --check` y la compilación
+release terminaron correctamente. No se ejecutaron pruebas automatizadas ni se
+validó la búsqueda en la interfaz.

@@ -71,20 +71,52 @@ pub(super) fn build_window(
         .filter(|path| path.is_absolute())
         .unwrap_or_else(|| home.join(".local/share"));
     let proton_tools = crate::proton::discover(&home, &proton_data);
-    let proton_options = std::iter::once("Proton predeterminado de UMU Launcher".to_owned())
+    let mut proton_options = std::iter::once("Proton predeterminado de UMU Launcher".to_owned())
         .chain(proton_tools.iter().map(|tool| tool.label.clone()))
-        .map(Into::into)
-        .collect::<Vec<slint::SharedString>>();
-    let proton_paths = std::iter::once(String::new())
+        .collect::<Vec<_>>();
+    let mut proton_paths = std::iter::once(String::new())
         .chain(
             proton_tools
                 .iter()
                 .map(|tool| tool.path.to_string_lossy().into_owned()),
         )
-        .map(Into::into)
-        .collect::<Vec<slint::SharedString>>();
-    window.set_umu_proton_options(ModelRc::new(VecModel::from(proton_options)));
-    window.set_umu_proton_paths(ModelRc::new(VecModel::from(proton_paths)));
+        .collect::<Vec<_>>();
+    let default_proton_path = settings
+        .get("umu_default_proton_path")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let default_proton_index = proton_paths
+        .iter()
+        .position(|path| path == &default_proton_path)
+        .unwrap_or_else(|| {
+            if !default_proton_path.is_empty() {
+                let label = Path::new(&default_proton_path)
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or("Proton");
+                proton_options.push(format!("{label} (guardado, no detectado)"));
+                proton_paths.push(default_proton_path.clone());
+                proton_paths.len() - 1
+            } else {
+                0
+            }
+        });
+    window.set_umu_proton_options(ModelRc::new(VecModel::from(
+        proton_options
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<slint::SharedString>>(),
+    )));
+    window.set_umu_proton_paths(ModelRc::new(VecModel::from(
+        proton_paths
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<slint::SharedString>>(),
+    )));
+    window.set_umu_default_proton_index(default_proton_index as i32);
+    window.set_umu_default_proton_path(default_proton_path.into());
     window.set_system_language(language_code("system").into());
     window.set_language(
         setting_choice(&settings, "language", "system", &["system", "es", "en"]).into(),
@@ -129,6 +161,18 @@ pub(super) fn build_window(
     let color_theme = match settings.get("ui_theme").and_then(Value::as_str) {
         Some("combination-176") => "combination-176",
         Some("combination-143") => "combination-143",
+        Some("combination-189") => "combination-189",
+        Some("combination-181") => "combination-181",
+        Some("combination-178") => "combination-178",
+        Some("combination-165") => "combination-165",
+        Some("combination-224") => "combination-224",
+        Some("combination-213") => "combination-213",
+        Some("combination-139") => "combination-139",
+        Some("combination-142") => "combination-142",
+        Some("combination-144") => "combination-144",
+        Some("combination-164") => "combination-164",
+        Some("combination-229") => "combination-229",
+        Some("combination-125") => "combination-125",
         _ => "default",
     };
     window.set_color_theme(color_theme.into());
@@ -264,6 +308,12 @@ pub(super) fn build_window(
     window.set_grid_launcher_details(nested_bool(
         &settings,
         "show_launcher_details",
+        "grid",
+        true,
+    ));
+    window.set_grid_show_game_information(nested_bool(
+        &settings,
+        "show_game_information",
         "grid",
         true,
     ));
@@ -1022,6 +1072,11 @@ pub(super) fn build_window(
         *games_for_category_manager.borrow_mut() = games;
         *categories_for_category_manager.borrow_mut() = categories.clone();
         *activities_for_category_manager.borrow_mut() = activities;
+        if action == "rename"
+            && window.get_category_default_selection().to_string() == previous.as_str()
+        {
+            window.set_category_default_selection(name.clone());
+        }
         set_categories(&window, &library, &categories);
         let selected = window
             .get_categories()
@@ -1072,6 +1127,37 @@ pub(super) fn build_window(
         window.set_artwork_request_serial(window.get_artwork_request_serial().wrapping_add(1));
         populate_editor(&window, &game);
         *original_for_begin.borrow_mut() = Some(game);
+        window.set_editor_page("overview".into());
+        window.set_showing_editor(true);
+        window.set_save_message("".into());
+    });
+    let games_for_profile_edit = all_games.clone();
+    let original_for_profile_edit = edit_original.clone();
+    let weak_for_profile_edit = window.as_weak();
+    window.on_edit_umu_profile_game(move |id| {
+        let Some(window) = weak_for_profile_edit.upgrade() else {
+            return;
+        };
+        if window.get_game_session_active() || window.get_import_scanning() {
+            return;
+        }
+        let Some(game) = games_for_profile_edit
+            .borrow()
+            .iter()
+            .find(|game| {
+                game.id() == id.as_str()
+                    && game.kind() == "local"
+                    && game.field("launch_mode") == Some("umu")
+            })
+            .cloned()
+        else {
+            return;
+        };
+        window.set_focus_library_request(false);
+        window.set_showing_settings(false);
+        window.set_artwork_request_serial(window.get_artwork_request_serial().wrapping_add(1));
+        populate_editor(&window, &game);
+        *original_for_profile_edit.borrow_mut() = Some(game);
         window.set_editor_page("overview".into());
         window.set_showing_editor(true);
         window.set_save_message("".into());
@@ -1442,6 +1528,11 @@ pub(super) fn build_window(
                 &window.get_new_umu_prefix_profile(),
                 &window.get_new_umu_prefix_path(),
                 &selected_categories,
+                window.get_new_umu_mangohud(),
+                window.get_new_umu_gamemode(),
+                window.get_new_umu_wayland_driver(),
+                &window.get_new_umu_pre_launch_script(),
+                &window.get_new_umu_post_launch_script(),
             )
         } else {
             library.add_local_with_categories(
@@ -1585,7 +1676,7 @@ pub(super) fn build_window(
         }
         let provider = window.get_icon_provider().to_string();
         let query = window.get_icon_query().to_string();
-        if query.trim().is_empty() {
+        if query.trim().is_empty() && provider != "estante" {
             return;
         }
         window.set_icon_results(ModelRc::default());

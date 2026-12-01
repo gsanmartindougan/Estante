@@ -509,6 +509,23 @@ pub(super) fn handle_action(window: &ListWindow, action: &str) {
     if window.get_showing_artwork()
         && action == "confirm"
         && !window.get_artwork_browsing()
+        && window.get_artwork_navigation_target() == 12
+        && window.get_artwork_provider().as_str() == "wallhaven"
+        && window.get_artwork_page() < window.get_artwork_last_page()
+        && !window.get_artwork_page_loading()
+    {
+        window.set_artwork_page_loading(true);
+        window.invoke_search_artwork(
+            window.get_artwork_provider(),
+            window.get_artwork_query(),
+            window.get_artwork_field(),
+            window.get_artwork_page() + 1,
+        );
+        return;
+    }
+    if window.get_showing_artwork()
+        && action == "confirm"
+        && !window.get_artwork_browsing()
         && window.get_artwork_results_focus_index() >= 0
     {
         window.invoke_choose_artwork(window.get_artwork_results_focus_index());
@@ -822,7 +839,16 @@ pub(super) fn handle_artwork_navigation(window: &ListWindow, action: &str) {
             set_artwork_focus(window, 9);
         } else if action == "down" {
             set_artwork_results_focus(window, -1);
-            set_artwork_focus(window, 11);
+            set_artwork_focus(
+                window,
+                if window.get_artwork_provider().as_str() == "wallhaven"
+                    && window.get_artwork_page() < window.get_artwork_last_page()
+                {
+                    12
+                } else {
+                    11
+                },
+            );
         }
         return;
     }

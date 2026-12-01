@@ -75,13 +75,13 @@ pub(super) fn background_pixels(
     if blur > 0 && !paired {
         pixels = blur_background_image(&pixels, blur);
     }
-    if position != "full" && (split == "single" || secondary_path.is_none()) {
+    if split == "single" || secondary_path.is_none() {
         pixels = positioned_background(
             &pixels,
             position,
             size,
             &fill_mode,
-            blur,
+            if position == "full" { 0 } else { blur },
             dominant_sample.as_ref(),
         );
     }
@@ -207,10 +207,22 @@ pub(super) fn compose_slint_background_pair(
             );
             return (fallback.clone(), fallback);
         };
-        let hero = blur_background_image(
-            &resize_background_crop(source, region_width, region_height, position),
-            blur,
-        );
+        let hero = if position == "full" {
+            let blurred_source = blur_background_image(&source.to_rgba8(), blur);
+            positioned_background(
+                &blurred_source,
+                position,
+                (region_width, region_height),
+                fill_mode,
+                0,
+                None,
+            )
+        } else {
+            blur_background_image(
+                &resize_background_crop(source, region_width, region_height, position),
+                blur,
+            )
+        };
         let fill = background_fill_region(
             source,
             region_width,
@@ -456,23 +468,33 @@ pub(super) fn positioned_background(
     let mut hero = source
         .resize(width, height, FilterType::Lanczos3)
         .into_rgba8();
+    let hero_width = hero.width();
     let hero_height = hero.height();
-    for (_, y, pixel) in hero.enumerate_pixels_mut() {
-        let progress = y as f32 / hero_height.max(1) as f32;
-        let progress = if position == "lower" {
-            1. - progress
+    let feather = ((width.min(height) as f32 * 0.08).clamp(24.0, 96.0))
+        .min(hero_width.min(hero_height) as f32 / 2.0)
+        .max(1.0);
+    for (x, y, pixel) in hero.enumerate_pixels_mut() {
+        let alpha = if position == "full" {
+            let edge = x.min(hero_width - 1 - x).min(y.min(hero_height - 1 - y)) as f32;
+            let progress = (edge / feather).clamp(0.0, 1.0);
+            progress * progress * (3.0 - 2.0 * progress)
         } else {
-            progress
+            let progress = y as f32 / hero_height.max(1) as f32;
+            let progress = if position == "lower" {
+                1. - progress
+            } else {
+                progress
+            };
+            let stops = [(0., 1.), (0.45, 1.), (0.65, 0.85), (0.82, 0.35), (1., 0.)];
+            stops
+                .windows(2)
+                .find(|pair| progress <= pair[1].0)
+                .map(|pair| {
+                    let t = (progress - pair[0].0) / (pair[1].0 - pair[0].0);
+                    pair[0].1 + t * (pair[1].1 - pair[0].1)
+                })
+                .unwrap_or(0.)
         };
-        let stops = [(0., 1.), (0.45, 1.), (0.65, 0.85), (0.82, 0.35), (1., 0.)];
-        let alpha = stops
-            .windows(2)
-            .find(|pair| progress <= pair[1].0)
-            .map(|pair| {
-                let t = (progress - pair[0].0) / (pair[1].0 - pair[0].0);
-                pair[0].1 + t * (pair[1].1 - pair[0].1)
-            })
-            .unwrap_or(0.);
         pixel.0[3] = (pixel.0[3] as f32 * alpha) as u8;
     }
     overlay(
@@ -481,6 +503,8 @@ pub(super) fn positioned_background(
         i64::from((width - hero.width()) / 2),
         if position == "lower" {
             i64::from(height - hero.height())
+        } else if position == "full" {
+            i64::from((height - hero.height()) / 2)
         } else {
             0
         },

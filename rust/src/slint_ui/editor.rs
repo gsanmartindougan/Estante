@@ -59,7 +59,10 @@ pub(super) fn populate_editor(window: &ListWindow, game: &Game) {
     window.set_edit_umu_proton_options(ModelRc::new(VecModel::from(proton_options)));
     window.set_edit_umu_proton_paths(ModelRc::new(VecModel::from(proton_paths)));
     window.set_edit_umu_proton_index(proton_index);
-    let prefix_profile = game.field("umu_prefix_profile").unwrap_or_default().to_owned();
+    let prefix_profile = game
+        .field("umu_prefix_profile")
+        .unwrap_or_default()
+        .to_owned();
     let prefix_path = game
         .field("umu_prefix_path")
         .map(str::to_owned)
@@ -73,6 +76,27 @@ pub(super) fn populate_editor(window: &ListWindow, game: &Game) {
         .unwrap_or_default();
     window.set_edit_umu_prefix_profile(prefix_profile.into());
     window.set_edit_umu_prefix_path(prefix_path.into());
+    window.set_edit_umu_mangohud(
+        game.data()
+            .get("umu_mangohud")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    );
+    window.set_edit_umu_gamemode(
+        game.data()
+            .get("umu_gamemode")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    );
+    window.set_edit_umu_wayland_driver(
+        game.data()
+            .get("umu_wayland_driver")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+    );
+    window.set_edit_umu_pre_launch_script(game.field("umu_pre_launch").unwrap_or_default().into());
+    window
+        .set_edit_umu_post_launch_script(game.field("umu_post_launch").unwrap_or_default().into());
     window.set_edit_cover(row.cover_path);
     window.set_edit_square_cover(row.square_cover_path);
     window.set_edit_logo(row.logo_path);
@@ -312,6 +336,50 @@ pub(super) fn edited_game(
             "umu_prefix_path".into(),
             json!(expand_user_path(prefix_path.trim()).to_string_lossy()),
         );
+        for (key, value) in [
+            ("umu_mangohud", window.get_edit_umu_mangohud()),
+            ("umu_gamemode", window.get_edit_umu_gamemode()),
+            ("umu_wayland_driver", window.get_edit_umu_wayland_driver()),
+        ] {
+            let original_value = original
+                .data()
+                .get(key)
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let current_value = current
+                .data()
+                .get(key)
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if current_value != original_value && current_value != value {
+                return Err(format!(
+                    "La opción {key} cambió mientras editabas. Vuelve a abrir la ficha."
+                ));
+            }
+            updated.insert(key.into(), json!(value));
+        }
+        for (key, value) in [
+            (
+                "umu_pre_launch",
+                window.get_edit_umu_pre_launch_script().to_string(),
+            ),
+            (
+                "umu_post_launch",
+                window.get_edit_umu_post_launch_script().to_string(),
+            ),
+        ] {
+            if value.contains('\0') {
+                return Err("Los comandos pre y post lanzamiento no pueden contener NUL.".into());
+            }
+            if current.field(key) != original.field(key)
+                && current.field(key) != Some(value.as_str())
+            {
+                return Err(format!(
+                    "El comando {key} cambió mientras editabas. Vuelve a abrir la ficha."
+                ));
+            }
+            updated.insert(key.into(), json!(value));
+        }
         updated.insert(
             "path".into(),
             json!(

@@ -355,6 +355,7 @@ mod tests {
                 (2, "play"),
                 (3, "save"),
                 (4, "search"),
+                (5, "home"),
                 (6, "menu"),
                 (7, "left_stick"),
                 (8, "right_stick"),

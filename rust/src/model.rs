@@ -1,5 +1,6 @@
 use serde_json::{Map, Value};
 use std::env;
+use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -948,6 +949,18 @@ impl Library {
                 &executable,
                 &args,
                 cwd.as_deref(),
+                game.data()
+                    .get("umu_mangohud")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                game.data()
+                    .get("umu_gamemode")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                game.data()
+                    .get("umu_wayland_driver")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
             )?
         } else {
             match kind {
@@ -1079,6 +1092,22 @@ impl Library {
                 }
             }
         };
+        let scripted_umu = kind == "local" && game.field("launch_mode") == Some("umu");
+        let pre_launch = game.field("umu_pre_launch").unwrap_or_default();
+        let post_launch = game.field("umu_post_launch").unwrap_or_default();
+        if scripted_umu && (!pre_launch.trim().is_empty() || !post_launch.trim().is_empty()) {
+            if pre_launch.contains('\0') || post_launch.contains('\0') {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "El comando pre/post lanzamiento no es válido.",
+                ));
+            }
+            // Keep pre/post shells out of the game process matcher.
+            command = Self::wrap_launch_commands(command, pre_launch, post_launch, &token)?;
+        } else {
+            command.env("ESTANTE_GAME_SESSION", &token);
+        }
+
         let logs = self.root.join("logs");
         fs::create_dir_all(&logs)?;
         let log = OpenOptions::new()
@@ -1097,7 +1126,6 @@ impl Library {
             );
         }
         command
-            .env("ESTANTE_GAME_SESSION", &token)
             .stdin(Stdio::null())
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log));
@@ -1122,6 +1150,59 @@ impl Library {
                     error
                 }
             })
+    }
+
+    fn wrap_launch_commands(
+        command: Command,
+        pre_launch: &str,
+        post_launch: &str,
+        token: &str,
+    ) -> io::Result<Command> {
+        let program = command.get_program().to_os_string();
+        let args = command
+            .get_args()
+            .map(OsStr::to_os_string)
+            .collect::<Vec<_>>();
+        let current_dir = command.get_current_dir().map(Path::to_path_buf);
+        let envs = command
+            .get_envs()
+            .map(|(key, value)| (key.to_os_string(), value.map(OsStr::to_os_string)))
+            .collect::<Vec<_>>();
+
+        let mut wrapper = Command::new("sh");
+        wrapper
+            .arg("-c")
+            .arg(
+                r#"pre=$1
+post=$2
+token=$3
+shift 3
+if [ -n "$pre" ]; then sh -c "$pre" || exit $?; fi
+export ESTANTE_GAME_SESSION="$token"
+"$@"
+result=$?
+unset ESTANTE_GAME_SESSION
+if [ -n "$post" ]; then sh -c "$post"; fi
+exit "$result""#,
+            )
+            .arg("estante-umu-launch")
+            .arg(pre_launch)
+            .arg(post_launch)
+            .arg(token)
+            .arg(program)
+            .args(args);
+        if let Some(current_dir) = current_dir {
+            wrapper.current_dir(current_dir);
+        }
+        for (key, value) in envs {
+            if let Some(value) = value {
+                wrapper.env(key, value);
+            } else {
+                wrapper.env_remove(key);
+            }
+        }
+        wrapper.env_remove("ESTANTE_GAME_SESSION");
+        Ok(wrapper)
     }
 
     pub fn record_session(
@@ -1273,6 +1354,11 @@ impl Library {
             prefix_profile_id,
             prefix_path,
             &[],
+            false,
+            false,
+            false,
+            "",
+            "",
         )
     }
 
@@ -1286,8 +1372,19 @@ impl Library {
         prefix_profile_id: &str,
         prefix_path: &str,
         categories: &[String],
+        mangohud: bool,
+        gamemode: bool,
+        wayland_driver: bool,
+        pre_launch: &str,
+        post_launch: &str,
     ) -> io::Result<()> {
         self.validate_new_game_categories(categories)?;
+        if pre_launch.contains('\0') || post_launch.contains('\0') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Los comandos pre y post lanzamiento no pueden contener NUL.",
+            ));
+        }
         let executable = expand_home(executable.trim());
         if title.trim().is_empty()
             || executable
@@ -1380,6 +1477,17 @@ impl Library {
         );
         row.insert("umu_game_id".into(), Value::String("umu-default".into()));
         row.insert("umu_store".into(), Value::String("none".into()));
+        row.insert("umu_mangohud".into(), Value::Bool(mangohud));
+        row.insert("umu_gamemode".into(), Value::Bool(gamemode));
+        row.insert("umu_wayland_driver".into(), Value::Bool(wayland_driver));
+        row.insert(
+            "umu_pre_launch".into(),
+            Value::String(pre_launch.to_owned()),
+        );
+        row.insert(
+            "umu_post_launch".into(),
+            Value::String(post_launch.to_owned()),
+        );
         row.insert("cover".into(), Value::String(String::new()));
         row.insert(
             "categories".into(),
@@ -2046,6 +2154,109 @@ mod activity_tests {
             library.activity_history_summary(&game),
             "2025-01-01 · 0 min · salida 0\n2025-01-02 · 1 min · salida 1\n2025-01-03 · 2 min · salida 2"
         );
+    }
+}
+
+#[cfg(test)]
+mod umu_game_tests {
+    use super::Library;
+    use serde_json::{Value, json};
+    use std::fs;
+
+    #[test]
+    fn umu_game_configuration_survives_reopen() {
+        let root = std::env::temp_dir().join(format!(
+            "estante-umu-game-test-{}-{}",
+            std::process::id(),
+            super::unique_suffix()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let executable = root.join("game.exe");
+        fs::write(&executable, "placeholder").unwrap();
+        let proton = root.join("proton");
+        fs::create_dir_all(&proton).unwrap();
+        fs::write(proton.join("proton"), "placeholder").unwrap();
+        let profile_path = root.join("prefixes");
+        let settings = json!({
+            "umu_prefix_profiles": [{
+                "id": "portable",
+                "name": "Portable",
+                "path": profile_path
+            }],
+            "umu_default_prefix_profile": "portable"
+        });
+        Library::save_settings_at(&root, &settings).unwrap();
+
+        let mut library = Library::open(&root);
+        library.add_category("RPG").unwrap();
+        let prefix = profile_path.join("test-game");
+        library
+            .add_umu_game_with_categories(
+                "Test game",
+                executable.to_str().unwrap(),
+                "-windowed",
+                root.to_str().unwrap(),
+                proton.to_str().unwrap(),
+                "portable",
+                prefix.to_str().unwrap(),
+                &["RPG".to_owned()],
+                true,
+                false,
+                true,
+                "echo before",
+                "echo after",
+            )
+            .unwrap();
+        drop(library);
+
+        let games = Library::open(&root).games();
+        let game = &games[0];
+        assert_eq!(game.kind(), "local");
+        assert_eq!(game.field("launch_mode"), Some("umu"));
+        assert_eq!(game.field("umu_proton_path"), proton.to_str());
+        assert_eq!(game.field("umu_prefix_profile"), Some("portable"));
+        assert_eq!(game.field("umu_prefix_path"), prefix.to_str());
+        assert_eq!(game.data()["categories"], json!(["RPG"]));
+        assert_eq!(game.data()["umu_mangohud"], Value::Bool(true));
+        assert_eq!(game.data()["umu_gamemode"], Value::Bool(false));
+        assert_eq!(game.data()["umu_wayland_driver"], Value::Bool(true));
+        assert_eq!(game.field("umu_pre_launch"), Some("echo before"));
+        assert_eq!(game.field("umu_post_launch"), Some("echo after"));
+
+        drop(games);
+        fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod umu_launch_tests {
+    use super::Library;
+    use std::{fs, process::Command};
+
+    #[test]
+    fn pre_and_post_launch_scripts_run_around_the_game() {
+        let root = std::env::temp_dir().join(format!(
+            "estante-umu-script-test-{}-{}",
+            std::process::id(),
+            super::unique_suffix()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let log = root.join("order.log");
+        let mut game = Command::new("sh");
+        game.arg("-c")
+            .arg("printf game >> \"$ESTANTE_TEST_ORDER\"")
+            .env("ESTANTE_TEST_ORDER", &log);
+        let mut command = Library::wrap_launch_commands(
+            game,
+            "sleep 0.1; printf pre >> \"$ESTANTE_TEST_ORDER\"",
+            "sleep 0.1; printf post >> \"$ESTANTE_TEST_ORDER\"",
+            "test-session",
+        )
+        .unwrap();
+
+        assert!(command.status().unwrap().success());
+        assert_eq!(fs::read_to_string(&log).unwrap(), "pregamepost");
+        fs::remove_dir_all(root).unwrap();
     }
 }
 

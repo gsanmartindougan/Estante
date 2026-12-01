@@ -17,9 +17,11 @@ separate profile.
 
 The Slint frontend includes Steam, Faugus and Heroic imports, local `.sh` and
 AppImage entries, editing, filtering, categories, and the Grid and List layouts.
-It also supports metadata and artwork search, SDL2 gamepad navigation, the
-built-in search keyboard, session history, the idle slideshow and configured
-while-playing behavior. It does not require Python at runtime.
+It also supports metadata and artwork search, including Wallhaven for 16:9
+backgrounds (see the [artwork backend manual](../docs/backend-manual.md)), SDL2
+gamepad navigation, the built-in search keyboard, session history, the idle
+slideshow and configured while-playing behavior. It does not require Python at
+runtime.
 
 Manually added Windows games run through UMU Launcher's `umu-run`. Choose an
 installed Proton version or let UMU Launcher use its default Proton

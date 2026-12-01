@@ -1,5 +1,42 @@
 use super::super::*;
 
+fn load_appended_previews(
+    window: slint::Weak<ListWindow>,
+    request: ArtworkRequest,
+    options: Vec<ArtworkOption>,
+    offset: usize,
+    cancelled: Arc<AtomicBool>,
+) {
+    for (index, option) in options.into_iter().enumerate() {
+        let weak = window.clone();
+        let request = request.clone();
+        let cancelled = cancelled.clone();
+        thread::spawn(move || {
+            let result = crate::artwork::preview(&option, Some(&cancelled));
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                if cancelled.load(Ordering::Relaxed) || !request.matches(&window) {
+                    return;
+                }
+                if let Ok(pixels) = result {
+                    let model = window.get_artwork_results();
+                    if let Some(mut row) = model.row_data(offset + index) {
+                        row.preview =
+                            Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(
+                                pixels.as_raw(),
+                                pixels.width(),
+                                pixels.height(),
+                            ));
+                        model.set_row_data(offset + index, row);
+                    }
+                }
+            });
+        });
+    }
+}
+
 pub(super) fn register_artwork_callbacks(
     window: &ListWindow,
     library: &Library,
@@ -320,6 +357,110 @@ pub(super) fn register_artwork_callbacks(
             });
         });
     });
+    let weak_for_square_crop_preview = window.as_weak();
+    window.on_request_square_crop_preview(move |source_text, position| {
+        let Some(window) = weak_for_square_crop_preview.upgrade() else {
+            return;
+        };
+        let source = expand_user_path(source_text.trim());
+        if !source.is_file() {
+            window.set_square_crop_preview(Image::default());
+            return;
+        }
+        let source_text = source_text.to_string();
+        let game = window.get_edit_id().to_string();
+        let serial = window.get_square_crop_preview_serial().wrapping_add(1);
+        window.set_square_crop_preview_serial(serial);
+        window.set_square_crop_preview(Image::default());
+        let weak = weak_for_square_crop_preview.clone();
+        thread::spawn(move || {
+            let result = crate::artwork::square_crop_preview(
+                &source,
+                position.clamp(0, 100) as u8,
+            );
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                if window.get_square_crop_preview_serial() != serial
+                    || window.get_edit_id().as_str() != game
+                    || window.get_edit_cover().as_str() != source_text
+                    || window.get_editor_page() != "square-crop"
+                {
+                    return;
+                }
+                match result {
+                    Ok(pixels) => window.set_square_crop_preview(Image::from_rgba8(
+                        slint::SharedPixelBuffer::clone_from_slice(
+                            pixels.as_raw(),
+                            pixels.width(),
+                            pixels.height(),
+                        ),
+                    )),
+                    Err(error) => window.set_save_message(error.into()),
+                }
+            });
+        });
+    });
+    let artwork_cache_for_square_crop = library.artwork_cache_dir();
+    let weak_for_square_crop = window.as_weak();
+    window.on_create_square_cover(move || {
+        let Some(window) = weak_for_square_crop.upgrade() else {
+            return;
+        };
+        if window.get_square_cover_cropping() {
+            return;
+        }
+        let original_source = window.get_edit_cover().to_string();
+        let source = expand_user_path(original_source.trim());
+        if !source.is_file() {
+            set_status(
+                &window,
+                "Selecciona primero una portada vertical válida.",
+                "Choose a valid portrait cover first.",
+            );
+            return;
+        }
+        let game = window.get_edit_id().to_string();
+        let position = window.get_square_crop_position().clamp(0, 100) as u8;
+        let serial = window.get_square_crop_operation_serial().wrapping_add(1);
+        window.set_square_crop_operation_serial(serial);
+        window.set_square_cover_cropping(true);
+        let cache = artwork_cache_for_square_crop.clone();
+        let weak = weak_for_square_crop.clone();
+        thread::spawn(move || {
+            let result = crate::artwork::create_square_cover(&source, &cache, position);
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                if window.get_square_crop_operation_serial() != serial {
+                    return;
+                }
+                window.set_square_cover_cropping(false);
+                if window.get_edit_id().as_str() != game
+                    || window.get_edit_cover().as_str() != original_source
+                    || window.get_editor_page() != "square-crop"
+                {
+                    return;
+                }
+                match result {
+                    Ok(path) => {
+                        set_artwork_path(&window, "square_cover", &path);
+                        window.set_square_crop_preview(Image::default());
+                        window.set_editor_page("overview".into());
+                        window.set_save_message("".into());
+                    }
+                    Err(error) => set_status_error(
+                        &window,
+                        "No se pudo crear la cover cuadrada: ",
+                        "Could not create the square cover: ",
+                        error,
+                    ),
+                }
+            });
+        });
+    });
     let weak_for_artwork_detail = window.as_weak();
     window.on_request_artwork_detail(move |path| {
         let Some(window) = weak_for_artwork_detail.upgrade() else {
@@ -506,52 +647,95 @@ pub(super) fn register_artwork_callbacks(
         window.set_showing_editor(true);
         window.set_save_message("".into());
     });
-    window.on_search_artwork(move |provider, query, field| {
+    window.on_search_artwork(move |provider, query, field, page| {
         let Some(window) = weak_for_artwork_search.upgrade() else {
             return;
         };
-        let Some(request) = ArtworkRequest::start(&window) else {
+        let append = provider.as_str() == "wallhaven" && page > 1;
+        let request = if append {
+            Some(ArtworkRequest {
+                serial: window.get_artwork_request_serial(),
+                game: window.get_edit_id().to_string(),
+                provider: provider.to_string(),
+                field: field.to_string(),
+                query: query.to_string(),
+            })
+        } else {
+            ArtworkRequest::start(&window)
+        };
+        let Some(request) = request else {
             return;
         };
-        if let Some(previous) = active_for_search.borrow_mut().take() {
-            previous.store(true, Ordering::Relaxed);
-        }
-        let cancelled = Arc::new(AtomicBool::new(false));
+        let cancelled = if append {
+            active_for_search
+                .borrow()
+                .clone()
+                .unwrap_or_else(|| Arc::new(AtomicBool::new(false)))
+        } else {
+            if let Some(previous) = active_for_search.borrow_mut().take() {
+                previous.store(true, Ordering::Relaxed);
+            }
+            Arc::new(AtomicBool::new(false))
+        };
         *active_for_search.borrow_mut() = Some(cancelled.clone());
         let settings = settings_for_artwork.borrow().clone();
         let game_id = window.get_artwork_game_id().to_string();
         let weak = weak_for_artwork_search.clone();
         let options = options_for_artwork_search.clone();
+        let offset = options.lock().unwrap().len();
         if let Some(window) = weak.upgrade() {
-            set_status(&window, "Buscando imágenes…", "Searching for artwork…");
-            window.set_artwork_results(ModelRc::new(VecModel::from(Vec::<ArtworkRow>::new())));
+            set_status(
+                &window,
+                if append {
+                    "Cargando más fondos…"
+                } else {
+                    "Buscando imágenes…"
+                },
+                if append {
+                    "Loading more wallpapers…"
+                } else {
+                    "Searching for artwork…"
+                },
+            );
+            window.set_artwork_page_loading(append);
+            if !append {
+                window.set_artwork_results(ModelRc::new(VecModel::from(Vec::<ArtworkRow>::new())));
+                window.set_artwork_page(1);
+                window.set_artwork_last_page(1);
+                *options.lock().unwrap() = Vec::new();
+            }
         }
         let cancelled_for_worker = cancelled.clone();
         thread::spawn(move || {
             let result = match provider.as_str() {
-                "steam" => crate::artwork::search_steam(&query, Some(&cancelled_for_worker)),
-                "steamgriddb" => {
-                    if !game_id.is_empty() {
-                        crate::artwork::search_for_game(
-                            settings
-                                .get("steamgriddb_key")
-                                .and_then(Value::as_str)
-                                .unwrap_or_default(),
-                            &game_id,
-                            &field,
-                            Some(&cancelled_for_worker),
-                        )
-                    } else {
-                        crate::artwork::search_games(
-                            settings
-                                .get("steamgriddb_key")
-                                .and_then(Value::as_str)
-                                .unwrap_or_default(),
-                            &query,
-                            Some(&cancelled_for_worker),
-                        )
-                    }
+                "wallhaven" => crate::artwork::search_wallhaven(
+                    &query,
+                    page.max(1) as u32,
+                    Some(&cancelled_for_worker),
+                ),
+                "steam" => crate::artwork::search_steam(&query, Some(&cancelled_for_worker))
+                    .map(|rows| (rows, 0, 0)),
+                "steamgriddb" => if !game_id.is_empty() {
+                    crate::artwork::search_for_game(
+                        settings
+                            .get("steamgriddb_key")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default(),
+                        &game_id,
+                        &field,
+                        Some(&cancelled_for_worker),
+                    )
+                } else {
+                    crate::artwork::search_games(
+                        settings
+                            .get("steamgriddb_key")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default(),
+                        &query,
+                        Some(&cancelled_for_worker),
+                    )
                 }
+                .map(|rows| (rows, 0, 0)),
                 "igdb" => crate::artwork::search_igdb(
                     settings
                         .get("igdb_client_id")
@@ -563,7 +747,8 @@ pub(super) fn register_artwork_callbacks(
                         .unwrap_or_default(),
                     &query,
                     Some(&cancelled_for_worker),
-                ),
+                )
+                .map(|rows| (rows, 0, 0)),
                 _ => crate::artwork::search(
                     settings
                         .get("steamgriddb_key")
@@ -572,7 +757,8 @@ pub(super) fn register_artwork_callbacks(
                     &query,
                     &field,
                     Some(&cancelled_for_worker),
-                ),
+                )
+                .map(|rows| (rows, 0, 0)),
             };
             let cancelled_for_event = cancelled_for_worker.clone();
             let _ = slint::invoke_from_event_loop(move || {
@@ -582,12 +768,31 @@ pub(super) fn register_artwork_callbacks(
                         return;
                     }
                     match result {
-                        Ok(found) => {
+                        Ok((found, current_page, last_page)) => {
+                            window.set_artwork_page_loading(false);
+                            window.set_artwork_page(if provider.as_str() == "wallhaven" {
+                                current_page as i32
+                            } else {
+                                1
+                            });
+                            window.set_artwork_last_page(if provider.as_str() == "wallhaven" {
+                                last_page as i32
+                            } else {
+                                1
+                            });
+                            if window.get_artwork_navigation_target() == 12
+                                && (provider.as_str() != "wallhaven" || current_page >= last_page)
+                            {
+                                window.set_artwork_navigation_target(11);
+                                window.set_artwork_navigation_serial(
+                                    window.get_artwork_navigation_serial().wrapping_add(1),
+                                );
+                            }
                             let has_game_choices = found
                                 .first()
                                 .is_some_and(|option| option.provider == "steamgriddb-game");
                             let has_results = !found.is_empty();
-                            let rows = found
+                            let new_rows = found
                                 .iter()
                                 .map(|option| ArtworkRow {
                                     name: option.name.clone().into(),
@@ -595,28 +800,59 @@ pub(super) fn register_artwork_callbacks(
                                     game_choice: option.provider == "steamgriddb-game",
                                 })
                                 .collect::<Vec<_>>();
+                            if append {
+                                let model = window.get_artwork_results();
+                                if let Some(rows) =
+                                    model.as_any().downcast_ref::<VecModel<ArtworkRow>>()
+                                {
+                                    rows.extend(new_rows);
+                                } else {
+                                    let mut rows = (0..model.row_count())
+                                        .filter_map(|index| model.row_data(index))
+                                        .collect::<Vec<_>>();
+                                    rows.extend(new_rows);
+                                    window.set_artwork_results(ModelRc::new(VecModel::from(rows)));
+                                }
+                            } else {
+                                window.set_artwork_results(ModelRc::new(VecModel::from(new_rows)));
+                            }
                             if found
                                 .first()
                                 .is_none_or(|option| option.provider != "steamgriddb-game")
                             {
-                                load_previews(
-                                    window.as_weak(),
-                                    request.clone(),
-                                    found.clone(),
-                                    cancelled_for_event.clone(),
-                                );
+                                if append {
+                                    load_appended_previews(
+                                        window.as_weak(),
+                                        request.clone(),
+                                        found.clone(),
+                                        offset,
+                                        cancelled_for_event.clone(),
+                                    );
+                                } else {
+                                    load_previews(
+                                        window.as_weak(),
+                                        request.clone(),
+                                        found.clone(),
+                                        cancelled_for_event.clone(),
+                                    );
+                                }
                             }
-                            *options.lock().unwrap() = found;
-                            window.set_artwork_results(ModelRc::new(VecModel::from(rows)));
-                            window.set_artwork_results_focus_index(if has_results {
+                            if append {
+                                options.lock().unwrap().extend(found);
+                            } else {
+                                *options.lock().unwrap() = found;
+                            }
+                            window.set_artwork_results_focus_index(if has_results && !append {
                                 0
                             } else {
                                 -1
                             });
-                            window.set_artwork_results_focus_serial(
-                                window.get_artwork_results_focus_serial().wrapping_add(1),
-                            );
-                            if !has_results {
+                            if !append {
+                                window.set_artwork_results_focus_serial(
+                                    window.get_artwork_results_focus_serial().wrapping_add(1),
+                                );
+                            }
+                            if !has_results && !append {
                                 set_status(
                                     &window,
                                     "No se encontraron resultados.",
@@ -637,7 +873,10 @@ pub(super) fn register_artwork_callbacks(
                             }
                         }
                         Err(error) => {
-                            *options.lock().unwrap() = Vec::new();
+                            window.set_artwork_page_loading(false);
+                            if !append {
+                                *options.lock().unwrap() = Vec::new();
+                            }
                             window.set_save_message(localize_provider_error(&window, error).into());
                         }
                     }
@@ -681,6 +920,7 @@ pub(super) fn register_artwork_callbacks(
                 "steamgriddb".into(),
                 window.get_artwork_query(),
                 field.into(),
+                1,
             );
             return;
         }

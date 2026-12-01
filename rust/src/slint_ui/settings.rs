@@ -50,6 +50,7 @@ pub(super) fn ui_settings_snapshot(window: &ListWindow) -> Value {
     snapshot["minimal_views"] = json!({ "list": window.get_minimal() });
     snapshot["show_launcher_details"] = json!({ "list": window.get_launcher_details() });
     snapshot["show_game_information"] = json!({ "list": window.get_show_game_information() });
+    snapshot["show_game_information"]["grid"] = json!(window.get_grid_show_game_information());
     snapshot["show_detail_cover"] = json!({ "list": window.get_show_detail_cover() });
     snapshot["cover_formats"] = json!({ "list": window.get_cover_format().to_string() });
     snapshot["cover_radii"] = json!({ "list": window.get_cover_radius() });
@@ -175,6 +176,7 @@ pub(super) fn restore_ui_settings_snapshot(window: &ListWindow, snapshot: &Value
     window.set_minimal(nested_bool(snapshot, "minimal_views", "list", false));
     window.set_launcher_details(nested_bool(snapshot, "show_launcher_details", "list", true));
     window.set_show_game_information(nested_bool(snapshot, "show_game_information", "list", true));
+    window.set_grid_show_game_information(nested_bool(snapshot, "show_game_information", "grid", true));
     window.set_show_detail_cover(nested_bool(snapshot, "show_detail_cover", "list", true));
     window.set_cover_format(
         nested_choice(
@@ -331,7 +333,10 @@ pub(super) fn language_code(preference: &str) -> &'static str {
 }
 
 pub(super) fn normalize_slint_layout(layout: &str) -> &'static str {
-    if layout == "grid" { "grid" } else { "list" }
+    match layout {
+        "grid" => "grid",
+        _ => "list",
+    }
 }
 
 pub(super) fn setting_choice<'a>(
