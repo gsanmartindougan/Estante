@@ -45,6 +45,16 @@ def prepare_rust(appdir):
     subprocess.run([sys.executable, str(ROOT / 'packaging/install.py'),
                     '--prefix', '/usr', '--destdir', str(appdir)], check=True)
 
+    desktop = appdir / f'{APP_ID}.desktop'
+    installed_desktop = appdir / 'usr/share/applications' / f'{APP_ID}.desktop'
+    desktop_text = installed_desktop.read_text(encoding='utf-8')
+    desktop_text = re.sub(r'(?m)^Exec=.*$', 'Exec=estante', desktop_text, count=1)
+    desktop.write_text(desktop_text, encoding='utf-8')
+    desktop.chmod(0o644)
+    icon = appdir / f'{APP_ID}.svg'
+    icon.symlink_to(Path('usr/share/icons/hicolor/scalable/apps') / f'{APP_ID}.svg')
+    copy(ROOT / 'packaging' / f'{APP_ID}.png', appdir / '.DirIcon')
+
     libraries = appdir / 'usr/lib'
     libraries.mkdir(parents=True, exist_ok=True)
     pending = [binary]
@@ -76,6 +86,9 @@ LIBRARIES="$ESTANTE_APPDIR/usr/lib"
 PROGRAM="$ESTANTE_APPDIR/usr/bin/estante"
 if [ "${1-}" = "--self-test" ]; then
     "$LOADER" --library-path "$LIBRARIES" "$PROGRAM" --version
+    test -s "$ESTANTE_APPDIR/io.github.estante.Launcher.desktop"
+    test -s "$ESTANTE_APPDIR/io.github.estante.Launcher.svg"
+    test -s "$ESTANTE_APPDIR/.DirIcon"
     for image in 1.png 2.png 3.png 4.png 5.png 6.png; do
         test -s "$ESTANTE_ASSET_DIR/backgrounds/$image"
     done
