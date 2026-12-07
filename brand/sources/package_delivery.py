@@ -33,7 +33,7 @@ def gallery(lang):
             path=f'promo/{lang}/{aspect}/{clip}'
             chunks.append(f'<section><h3>{words[aspect]}</h3><video controls playsinline preload="none" poster="{path}.jpg" src="{path}.mp4" aria-label="{html.escape(title)}"></video><div class="links"><a href="{path}.mp4" download>{words["download"]}</a><a href="{path}.srt" download>{words["captions"]}</a></div></section>')
         chunks.append('</div></details></article>')
-    chunks.append('<footer>Estante · 0.3.0 · 2026</footer></main></html>')
+    chunks.append('<footer>Estante · 0.6.0 · 2026</footer></main></html>')
     (BRAND/f'index.{lang}.html').write_text('\n'.join(chunks))
 
 def make_zip(path,items,language=None):

@@ -4,7 +4,7 @@ Keep Estante open, or close and restore it.
 
 2
 00:00:06,000 --> 00:00:10,000
-You can also choose the tray or screensaver.
+Choose what happens when you close the app.
 
 3
 00:00:10,000 --> 00:00:14,000

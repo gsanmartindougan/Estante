@@ -11,7 +11,8 @@ spec.loader.exec_module(installer)
 files = [*installer.DOCUMENTS, *installer.ASSETS, 'run.sh', 'install.sh',
          'packaging/install.py', 'packaging/build-appimage.py', 'packaging/build-release.py',
          'packaging/bwrap-appimage', 'packaging/io.github.estante.Launcher.desktop',
-         'packaging/io.github.estante.Launcher.svg', 'docs/estructura-del-proyecto.md']
+         'packaging/io.github.estante.Launcher.svg', 'packaging/io.github.estante.Launcher.png',
+         'docs/estructura-del-proyecto.md']
 files.extend(str(path.relative_to(root)) for path in sorted((root / 'rust').rglob('*'))
              if path.is_file() and 'target' not in path.parts)
 version = installer.VERSION

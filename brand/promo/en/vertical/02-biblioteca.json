@@ -13,12 +13,12 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Import Steam, Faugus and Heroic from Settings."
+      "text": "Import games from Steam, Faugus, Heroic and RecompLauncher."
     },
     {
       "start": 6,
       "end": 10,
-      "text": "Add local .sh scripts and AppImages."
+      "text": "Add local games and shortcuts."
     },
     {
       "start": 10,

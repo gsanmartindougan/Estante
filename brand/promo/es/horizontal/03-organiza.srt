@@ -8,8 +8,8 @@ Crea, ordena y edita tus categorías.
 
 3
 00:00:10,000 --> 00:00:14,000
-Recorre Grid por páginas; el tamaño es configurable.
+Ajusta el tamaño de página de Grid.
 
 4
 00:00:14,000 --> 00:00:18,000
-Navega por selección o salta por inicial.
+Navega por la colección o salta por inicial.

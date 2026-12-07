@@ -13,12 +13,12 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Edit game details and the synopsis in the side panel."
+      "text": "Edit each game’s details and synopsis."
     },
     {
       "start": 6,
       "end": 10,
-      "text": "Choose covers, logos and backgrounds for each game."
+      "text": "Choose covers, logos and backgrounds."
     },
     {
       "start": 10,
@@ -28,7 +28,7 @@
     {
       "start": 14,
       "end": 18,
-      "text": "Configure backgrounds, splits and dimming."
+      "text": "Configure the background and its intensity."
     }
   ],
   "decoded": true,

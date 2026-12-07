@@ -1,13 +1,11 @@
-Cuatro apariencias para una misma colección.
+Dos formas de recorrer la misma colección.
 
-En Estante puedes elegir cómo recorrer tu biblioteca:
+Estante ofrece dos modos de biblioteca:
 
-• Lista: una rueda de logos junto a la ficha del juego.
-• Grid: carátulas organizadas y un panel lateral con información.
-• Carousel: selección central y navegación circular.
-• Sense: una fila compacta sobre el fondo del juego.
+• Lista: una rueda de juegos junto a la ficha seleccionada.
+• Grid: una cuadrícula de carátulas con la información del juego.
 
-El vídeo muestra las cuatro vistas. También puedes ajustar carátulas, fondos y selección para cada apariencia.
+En Lista puedes mover la rueda arriba, abajo o a cualquiera de los lados. Ambos modos mantienen a la vista la colección y el arte de cada juego.
 
 ¿Cuál encaja mejor con tu forma de jugar?
 

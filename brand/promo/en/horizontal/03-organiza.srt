@@ -8,8 +8,8 @@ Create, reorder and edit your categories.
 
 3
 00:00:10,000 --> 00:00:14,000
-Browse Grid by pages, with a configurable page size.
+Adjust the Grid page size.
 
 4
 00:00:14,000 --> 00:00:18,000
-Move through games or jump by initial.
+Browse the collection or jump by initial.

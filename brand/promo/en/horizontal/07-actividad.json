@@ -13,7 +13,7 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Check playtime in each game’s details."
+      "text": "Check playtime in the game details."
     },
     {
       "start": 6,
@@ -23,7 +23,7 @@
     {
       "start": 10,
       "end": 14,
-      "text": "Open the history from the game editor."
+      "text": "Open the history from a game’s settings."
     },
     {
       "start": 14,
@@ -47,7 +47,7 @@
       "at": 6
     },
     {
-      "scene": "activity",
+      "scene": "editor",
       "sourceStart": 0,
       "duration": 4,
       "at": 10

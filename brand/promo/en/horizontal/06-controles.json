@@ -13,22 +13,22 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Choose Spanish or English and your gamepad type."
+      "text": "Choose the interface language and controller type."
     },
     {
       "start": 6,
       "end": 10,
-      "text": "Type with the built-in gamepad keyboard."
+      "text": "Type with the built-in controller keyboard."
     },
     {
       "start": 10,
       "end": 14,
-      "text": "Browse with a gamepad, keyboard or mouse."
+      "text": "Browse with a controller, keyboard or mouse."
     },
     {
       "start": 14,
       "end": 18,
-      "text": "Use shortcuts to switch layouts and open settings."
+      "text": "Switch views and open settings with shortcuts."
     }
   ],
   "decoded": true,

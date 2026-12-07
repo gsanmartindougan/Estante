@@ -1,12 +1,11 @@
 1
 00:00:02,000 --> 00:00:06,000
-Edita la ficha y la sinopsis en el
-panel lateral.
+Edita los datos y la sinopsis de cada
+juego.
 
 2
 00:00:06,000 --> 00:00:10,000
-Elige carátulas, logos y fondos para
-cada juego.
+Elige carátulas, logos y fondos.
 
 3
 00:00:10,000 --> 00:00:14,000
@@ -15,5 +14,4 @@ selección.
 
 4
 00:00:14,000 --> 00:00:18,000
-Configura fondos, divisiones y
-oscurecimiento.
+Configura el fondo y su intensidad.

@@ -10,5 +10,5 @@ Style: Default,Noto Sans,46,&H00FBF7F4,&H00FBF7F4,&H00231910,&H00231910,0,0,0,0,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:02.00,0:00:06.00,Default,,0,0,0,,Busca por nombre mientras recorres tu\Nbiblioteca.
 Dialogue: 0,0:00:06.00,0:00:10.00,Default,,0,0,0,,Crea, ordena y edita tus categorías.
-Dialogue: 0,0:00:10.00,0:00:14.00,Default,,0,0,0,,Recorre Grid por páginas; el tamaño es\Nconfigurable.
-Dialogue: 0,0:00:14.00,0:00:18.00,Default,,0,0,0,,Navega por selección o salta por\Ninicial.
+Dialogue: 0,0:00:10.00,0:00:14.00,Default,,0,0,0,,Ajusta el tamaño de página de Grid.
+Dialogue: 0,0:00:14.00,0:00:18.00,Default,,0,0,0,,Navega por la colección o salta por\Ninicial.

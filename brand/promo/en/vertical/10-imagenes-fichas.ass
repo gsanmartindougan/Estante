@@ -9,6 +9,6 @@ Style: Default,Noto Sans,46,&H00FBF7F4,&H00FBF7F4,&H00231910,&H00231910,0,0,0,0,
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:02.00,0:00:06.00,Default,,0,0,0,,Find covers and logos with\NSteamGridDB.
-Dialogue: 0,0:00:06.00,0:00:10.00,Default,,0,0,0,,Configure IGDB to retrieve\Nbackgrounds.
+Dialogue: 0,0:00:06.00,0:00:10.00,Default,,0,0,0,,Set up IGDB to search for backgrounds.
 Dialogue: 0,0:00:10.00,0:00:14.00,Default,,0,0,0,,Get details from Wikidata or edit them\Nby hand.
 Dialogue: 0,0:00:14.00,0:00:18.00,Default,,0,0,0,,You can also use local images or a\NURL.

@@ -1,53 +1,28 @@
-# Estante · Promotional clips
+# Estante · Promotional media
 
-Bilingual delivery · 28 October 2026.
+Refreshed 7 December 2026 from the current Release build.
 
-**40 MP4 files: 10 topics × Spanish/English × landscape/portrait.** Every clip runs 20 seconds and includes burned-in captions plus separate UTF-8 SRT and ASS files. H.264, 24 fps, square pixels, YUV 4:2:0, BT.709 signaling. Landscape: 1920 × 1080; portrait: 1080 × 1920. No added narration or music.
+## Video gallery
 
-## Series
+The package contains 40 silent MP4 clips: 10 topics in Spanish and English, each in landscape (1920 × 1080) and portrait (1080 × 1920). Each clip is 20 seconds, H.264, 24 fps, with burned-in captions and matching UTF-8 SRT/ASS captions.
 
-| No. | Topic | Coverage |
-| --- | --- | --- |
-| 01 | Introduction | Linux library, sources, navigation and layouts |
-| 02 | Bring your games together | Steam/Faugus/Heroic, scripts, AppImages, arguments and launcher startup |
-| 03 | Organization | Search, categories, pagination and initial-letter navigation |
-| 04 | Layouts | List, Grid, Carousel and Sense |
-| 05 | Personalization | Details, synopsis, covers, logos, selection and backgrounds |
-| 06 | Controls | Languages, gamepad types, built-in keyboard, mouse and shortcuts |
-| 07 | Activity | Playtime, sessions and per-game history |
-| 08 | During and between games | Stay open, close/restore, tray and screensaver |
-| 09 | Installation and updates | x86_64 AppImage, bundled dependencies and update controls |
-| 10 | Artwork and details | SteamGridDB, IGDB, Wikidata, local files and URLs |
+The app footage is from the current Rust/Slint Release build, using a temporary copy of the user's real library. No FigCraft or interface mockups are used as app captures. Spanish and English library screens use their matching UI language; a few settings screens reused from the current application gallery remain in English in both caption sets. No game is launched and no import, download or purchase is performed.
 
-Claims are based on the project’s `README.md`, `README.en.md`, `RELEASE_NOTES.md` and the Qt legacy settings schema in the separate `estante-qt-legacy` project. These clips introduce the main functions. They do not stage or execute installation, game launches, downloads or actual imports; they show genuine forms/settings with captions explaining the function. External services may require credentials, and launchers must be installed. No universal compatibility or performance claim is made.
+The original scene files in `media/en/` and `media/es/` are actual full-window application screenshots and six-second still clips made from those images. They do not record mouse/keyboard interaction. The finished videos cut between four captured app screens, with opening/closing cards and captions. They demonstrate the current List and Grid modes; List's wheel can sit at the top, bottom, left or right. Carousel and Sense are not separate current modes.
 
-## Layout and captions
+## Files
 
-Landscape preserves the full window on a branded canvas with captions outside the application viewport. Portrait shows one complete application window, fitted proportionally, with the heading and captions outside the interface. It adds no zoom, crop or duplicate view and does not pretend that Estante has a mobile interface.
+- `media/<language>/`: source screenshot PNGs, six-second screenshot clips, capture notes and `recording.json`.
+- `<language>/<format>/`: 40 final MP4s, matching SRT/ASS captions, poster JPGs and per-clip JSON manifests.
+- `projects/<language>/<format>/`: clean `-base.mp4` masters and FilmCraft `.fcproj` projects with editable captions.
+- `qa/`: representative frame grabs from the refreshed output.
+- `../originals/estante-list-default*.png`: refreshed real List-view screenshots.
+- `../../landing/estante-landing/public/`: refreshed List/Grid screenshots used by the English gallery.
+- `../sources/promo_plan.py`: bilingual copy and scene order.
+- `../sources/render_promos.py`: composition, encoding, checks and project caption sync.
 
-Two-second opening, four four-second shots, two-second closing. Clean cuts, real-speed footage. Qt captures real actions, panels and keyboard navigation. Cards use explicit typography, shapes and the existing icon. No generative images or video were used.
+## Rebuild and verification
 
-Promotional copy, titles and captions have Spanish and English versions. The app is recorded with the corresponding language setting. Some built-in labels in the current Estante version still remain Spanish even in English mode; game metadata also retains its original language. These are preserved as part of the real product, rather than painted over or represented as a completed product translation.
+Run `python3 brand/sources/render_promos.py --workers 2` from the repository root. This needs FFmpeg, Pillow and installed Noto Sans Regular/Bold fonts. When FilmCraft CLI is available, the renderer also rebuilds native projects; otherwise it updates existing project captions and media size metadata while keeping their relative master paths.
 
-## Editable sources and rebuilding
-
-- `media/es/`, `media/en/`: original scene recordings, reference PNGs and recording logs; color is not retouched.
-- `es/horizontal`, `es/vertical`, `en/horizontal`, `en/vertical`: final MP4, SRT, ASS, JPG preview and per-clip JSON manifest.
-- `projects/<language>/<format>/`: native FilmCraft `.fcproj` projects with a clean master and editable caption track. Keep the adjacent `-base.mp4` with the project.
-- `../sources/promo_plan.py`: bilingual copy and shot selection.
-- `estante-qt-legacy/tools/record_promos.py`: reproducible isolated Qt recording.
-- `../sources/render_promos.py`: reproducible composition and encoding.
-
-FilmCraft CLI 0.13.0 imported the masters and created native sequences/caption tracks. Saved-project loading and a sample render were verified. FFmpeg composed and encoded the final MP4 files. Cards and headings are baked into the clean master; native captions retain editable text and timing. To change the montage or cards, edit the plan/script and regenerate the master. The master is not presented as a native sequence containing every original cut or text layer. Caption appearance may vary slightly when re-exporting through another renderer; delivered MP4 files are the visual reference.
-
-Rebuilding requires Qt, FFmpeg, Pillow, actual Noto Sans Regular/Bold fonts and the FigCraft/FilmCraft CLIs. AppImages were temporarily extracted under `.artcraft-work/`, without installation or global configuration changes; that directory is excluded from delivery packages.
-
-## Sources and verification
-
-The real library is copied into temporary profiles. Byte comparisons verify that the original `library.json` and `settings.json` do not change. No game, update, import or purchase is executed. Color uses default pastel mode and the standard Qt Fusion palette without the personal qt6ct theme. Square cover corners avoid an unsupported software-renderer mask. Game artwork remains third-party material; this delivery does not grant rights to that artwork.
-
-Every MP4 is fully decoded, and duration, dimensions, frame rate and absence of audio are checked. Every SRT has four segments aligned to the four shots. Visual QA samples all four shots of each video, representative openings/endings and both languages’ static designs. This sampling is not a claim that all 800 seconds were manually watched. Native projects retain relative master paths; a saved-project frame render is checked. Technical records are in `verification.json` and the per-clip JSON files.
-
-These are proposed digital formats, not platform-specific compliance guarantees. Nothing was published. Bilingual static identity assets are in `../es/` and `../en/`. Open `../index.es.html` or `../index.en.html` for the galleries.
-
-Portrait revision: removed the enlarged duplicate view following user feedback; rebuilt all 20 portrait clips, clean masters, native projects, previews, manifests and ES/EN packages.
+The renderer fully decodes every final MP4 and checks duration, dimensions, frame rate and absence of audio. The project keeps the clean master next to each `.fcproj`. This package is not platform-specific compliance certification and nothing has been published.

@@ -13,22 +13,22 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Tus juegos, reunidos en una biblioteca para Linux."
+      "text": "Tus juegos importados y locales, en una sola biblioteca."
     },
     {
       "start": 6,
       "end": 10,
-      "text": "Steam, Faugus, Heroic y juegos locales."
+      "text": "Reúne juegos de Steam, Faugus, Heroic y RecompLauncher."
     },
     {
       "start": 10,
       "end": 14,
-      "text": "Elige cómo recorrer tu colección."
+      "text": "Explora tu colección en Lista o Grid."
     },
     {
       "start": 14,
       "end": 18,
-      "text": "Mando, teclado o ratón. Tú eliges."
+      "text": "Navega con mando, teclado o ratón."
     }
   ],
   "decoded": true,
@@ -47,13 +47,13 @@
       "at": 6
     },
     {
-      "scene": "carousel",
+      "scene": "list",
       "sourceStart": 0,
       "duration": 4,
       "at": 10
     },
     {
-      "scene": "sense",
+      "scene": "list",
       "sourceStart": 0,
       "duration": 4,
       "at": 14

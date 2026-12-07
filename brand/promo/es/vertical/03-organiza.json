@@ -23,12 +23,12 @@
     {
       "start": 10,
       "end": 14,
-      "text": "Recorre Grid por páginas; el tamaño es configurable."
+      "text": "Ajusta el tamaño de página de Grid."
     },
     {
       "start": 14,
       "end": 18,
-      "text": "Navega por selección o salta por inicial."
+      "text": "Navega por la colección o salta por inicial."
     }
   ],
   "decoded": true,

@@ -1,8 +1,8 @@
 Una biblioteca para tus juegos de Linux.
 
-Estante reúne juegos de Steam, Faugus, Heroic y lanzadores locales en una misma interfaz. Puedes recorrer la colección con mando, teclado o ratón, y elegir entre cuatro apariencias.
+Estante reúne juegos de Steam, Faugus, Heroic y RecompLauncher, además de accesos locales. Recorre la biblioteca en Lista o Grid con mando, teclado o ratón, y organiza la colección con búsqueda y categorías.
 
-El proyecto está en desarrollo y utiliza Python y Qt Quick/PySide6. Incluye categorías, búsqueda, personalización de carátulas y seguimiento del tiempo jugado.
+La aplicación de escritorio actual está construida con Rust y Slint. También ofrece carátulas personalizadas, fichas de juego y seguimiento del tiempo jugado.
 
 Código y documentación:
 https://github.com/gsanmartindougan/Estante

@@ -18,17 +18,17 @@
     {
       "start": 6,
       "end": 10,
-      "text": "The AppImage includes Python, Qt and SDL2."
+      "text": "Check for updates in global settings."
     },
     {
       "start": 10,
       "end": 14,
-      "text": "Check for updates in global settings."
+      "text": "Your library and settings stay in your user profile."
     },
     {
       "start": 14,
       "end": 18,
-      "text": "Your library and settings are preserved when updating."
+      "text": "Choose List or Grid to return to your collection."
     }
   ],
   "decoded": true,
@@ -53,7 +53,7 @@
       "at": 10
     },
     {
-      "scene": "list",
+      "scene": "grid",
       "sourceStart": 0,
       "duration": 4,
       "at": 14
