@@ -1,14 +1,12 @@
-Four layouts for the same collection.
+Two ways to browse the same collection.
 
-Estante lets you choose how you browse your library:
+Estante offers two library modes:
 
-• List: a logo wheel alongside the game details.
-• Grid: organized covers with an information panel on the side.
-• Carousel: centered selection and circular navigation.
-• Sense: a compact row over the game background.
+• List: a game wheel alongside the selected game's details.
+• Grid: a cover grid with the selected game's information.
 
-The video shows all four views. Covers, backgrounds and selection can also be adjusted for each layout.
+In List, move the wheel to the top, bottom or either side. Both modes keep your collection and game artwork in view.
 
-Which one fits the way you play?
+Which layout fits the way you play?
 
 #Linux #LinuxGaming #UIDesign

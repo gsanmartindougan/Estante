@@ -13,12 +13,12 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Edita la ficha y la sinopsis en el panel lateral."
+      "text": "Edita los datos y la sinopsis de cada juego."
     },
     {
       "start": 6,
       "end": 10,
-      "text": "Elige carátulas, logos y fondos para cada juego."
+      "text": "Elige carátulas, logos y fondos."
     },
     {
       "start": 10,
@@ -28,7 +28,7 @@
     {
       "start": 14,
       "end": 18,
-      "text": "Configura fondos, divisiones y oscurecimiento."
+      "text": "Configura el fondo y su intensidad."
     }
   ],
   "decoded": true,

@@ -18,17 +18,17 @@
     {
       "start": 6,
       "end": 10,
-      "text": "El AppImage incluye Python, Qt y SDL2."
+      "text": "Busca actualizaciones desde los ajustes globales."
     },
     {
       "start": 10,
       "end": 14,
-      "text": "Busca actualizaciones desde los ajustes globales."
+      "text": "Tu biblioteca y tus ajustes se guardan en tu perfil."
     },
     {
       "start": 14,
       "end": 18,
-      "text": "La biblioteca y tus ajustes se conservan al actualizar."
+      "text": "Elige Lista o Grid para volver a tu colección."
     }
   ],
   "decoded": true,
@@ -53,7 +53,7 @@
       "at": 10
     },
     {
-      "scene": "list",
+      "scene": "grid",
       "sourceStart": 0,
       "duration": 4,
       "at": 14

@@ -1,8 +1,8 @@
 Your collection can come from different places.
 
-Estante can import games from Steam, Faugus and Heroic through Settings. You can also add local .sh scripts and AppImages, with their launch arguments and working directory.
+Estante imports games from Steam, Faugus, Heroic and RecompLauncher. You can also add local scripts, AppImages and Windows games configured with UMU.
 
-Games managed by other launchers continue to use their launch configuration. Those launchers must be installed to run their games.
+Imported games keep their source launcher. UMU and Proton settings apply to Windows games added manually.
 
 Project and documentation:
 https://github.com/gsanmartindougan/Estante

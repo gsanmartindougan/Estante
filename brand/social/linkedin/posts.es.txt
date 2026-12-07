@@ -1,12 +1,10 @@
-
-
 [01-presentacion]
 
 Una biblioteca para tus juegos de Linux.
 
-Estante reúne juegos de Steam, Faugus, Heroic y lanzadores locales en una misma interfaz. Puedes recorrer la colección con mando, teclado o ratón, y elegir entre cuatro apariencias.
+Estante reúne juegos de Steam, Faugus, Heroic y RecompLauncher, además de accesos locales. Recorre la biblioteca en Lista o Grid con mando, teclado o ratón, y organiza la colección con búsqueda y categorías.
 
-El proyecto está en desarrollo y utiliza Python y Qt Quick/PySide6. Incluye categorías, búsqueda, personalización de carátulas y seguimiento del tiempo jugado.
+La aplicación de escritorio actual está construida con Rust y Slint. También ofrece carátulas personalizadas, fichas de juego y seguimiento del tiempo jugado.
 
 Código y documentación:
 https://github.com/gsanmartindougan/Estante
@@ -19,16 +17,14 @@ https://github.com/gsanmartindougan/Estante
 
 [02-apariencias]
 
-Cuatro apariencias para una misma colección.
+Dos formas de recorrer la misma colección.
 
-En Estante puedes elegir cómo recorrer tu biblioteca:
+Estante ofrece dos modos de biblioteca:
 
-• Lista: una rueda de logos junto a la ficha del juego.
-• Grid: carátulas organizadas y un panel lateral con información.
-• Carousel: selección central y navegación circular.
-• Sense: una fila compacta sobre el fondo del juego.
+• Lista: una rueda de juegos junto a la ficha seleccionada.
+• Grid: una cuadrícula de carátulas con la información del juego.
 
-El vídeo muestra las cuatro vistas. También puedes ajustar carátulas, fondos y selección para cada apariencia.
+En Lista puedes mover la rueda arriba, abajo o a cualquiera de los lados. Ambos modos mantienen a la vista la colección y el arte de cada juego.
 
 ¿Cuál encaja mejor con tu forma de jugar?
 
@@ -40,9 +36,9 @@ El vídeo muestra las cuatro vistas. También puedes ajustar carátulas, fondos 
 
 Tu colección puede venir de varios sitios.
 
-Estante permite importar juegos de Steam, Faugus y Heroic desde Ajustes. También puedes añadir scripts .sh y AppImages locales, con sus argumentos y directorio de trabajo.
+Estante importa juegos de Steam, Faugus, Heroic y RecompLauncher. También permite añadir scripts locales, AppImages y juegos de Windows configurados con UMU.
 
-Los juegos administrados por otros launchers siguen utilizando su configuración de ejecución. Esos launchers deben estar instalados para ejecutar sus juegos.
+Los juegos importados conservan su launcher de origen. Los ajustes de UMU y Proton se aplican a los juegos de Windows añadidos manualmente.
 
 Proyecto y documentación:
 https://github.com/gsanmartindougan/Estante

@@ -1,17 +1,19 @@
 1
 00:00:02,000 --> 00:00:06,000
-Bring your games together in one
-library for Linux.
+Imported and local games, together in
+one library.
 
 2
 00:00:06,000 --> 00:00:10,000
-Steam, Faugus, Heroic and local games.
+Bring games from Steam, Faugus, Heroic
+and RecompLauncher together.
 
 3
 00:00:10,000 --> 00:00:14,000
-Choose how you browse your collection.
+Browse your collection in List or
+Grid.
 
 4
 00:00:14,000 --> 00:00:18,000
-Gamepad, keyboard or mouse. Your
-choice.
+Navigate with a controller, keyboard
+or mouse.

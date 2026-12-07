@@ -13,17 +13,17 @@
     {
       "start": 2,
       "end": 6,
-      "text": "Consulta el tiempo jugado en la ficha de cada juego."
+      "text": "Consulta el tiempo jugado en la ficha."
     },
     {
       "start": 6,
       "end": 10,
-      "text": "Revisa las sesiones y cuándo jugaste por última vez."
+      "text": "Revisa tus sesiones y la última partida."
     },
     {
       "start": 10,
       "end": 14,
-      "text": "Abre el historial desde el editor del juego."
+      "text": "Abre el historial desde los ajustes del juego."
     },
     {
       "start": 14,
@@ -47,7 +47,7 @@
       "at": 6
     },
     {
-      "scene": "activity",
+      "scene": "editor",
       "sourceStart": 0,
       "duration": 4,
       "at": 10

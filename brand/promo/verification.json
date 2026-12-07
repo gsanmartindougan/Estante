@@ -14,22 +14,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Tus juegos, reunidos en una biblioteca para Linux."
+        "text": "Tus juegos importados y locales, en una sola biblioteca."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Steam, Faugus, Heroic y juegos locales."
+        "text": "Reúne juegos de Steam, Faugus, Heroic y RecompLauncher."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Elige cómo recorrer tu colección."
+        "text": "Explora tu colección en Lista o Grid."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Mando, teclado o ratón. Tú eliges."
+        "text": "Navega con mando, teclado o ratón."
       }
     ],
     "decoded": true,
@@ -48,13 +48,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -76,12 +76,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Importa Steam, Faugus y Heroic desde Ajustes."
+        "text": "Importa Steam, Faugus, Heroic y RecompLauncher."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Añade scripts .sh y AppImages locales."
+        "text": "Añade juegos locales y accesos directos."
       },
       {
         "start": 10,
@@ -148,12 +148,12 @@
       {
         "start": 10,
         "end": 14,
-        "text": "Recorre Grid por páginas; el tamaño es configurable."
+        "text": "Ajusta el tamaño de página de Grid."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Navega por selección o salta por inicial."
+        "text": "Navega por la colección o salta por inicial."
       }
     ],
     "decoded": true,
@@ -187,7 +187,7 @@
   },
   {
     "clip": "04-apariencias",
-    "title": "Cuatro formas de explorar",
+    "title": "Dos modos para explorar",
     "language": "es",
     "aspect": "horizontal",
     "width": 1920,
@@ -200,22 +200,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Lista: una rueda de logos y la ficha del juego."
+        "text": "Lista: una rueda de juegos junto a la ficha."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Grid: carátulas ordenadas y ficha lateral."
+        "text": "Grid: explora las carátulas con la ficha lateral."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Carousel: selección central y navegación circular."
+        "text": "Coloca la rueda arriba, abajo o a un lado."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Sense: una fila compacta sobre el fondo del juego."
+        "text": "Ajusta el fondo y la presentación."
       }
     ],
     "decoded": true,
@@ -234,13 +234,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "appearance",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "background",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -262,12 +262,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Edita la ficha y la sinopsis en el panel lateral."
+        "text": "Edita los datos y la sinopsis de cada juego."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Elige carátulas, logos y fondos para cada juego."
+        "text": "Elige carátulas, logos y fondos."
       },
       {
         "start": 10,
@@ -277,7 +277,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "Configura fondos, divisiones y oscurecimiento."
+        "text": "Configura el fondo y su intensidad."
       }
     ],
     "decoded": true,
@@ -324,7 +324,7 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Elige español o inglés y tu tipo de mando."
+        "text": "Elige el idioma y el tipo de mando."
       },
       {
         "start": 6,
@@ -339,7 +339,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "Cambia de apariencia y abre los ajustes con atajos."
+        "text": "Cambia de vista y abre ajustes con atajos."
       }
     ],
     "decoded": true,
@@ -386,17 +386,17 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Consulta el tiempo jugado en la ficha de cada juego."
+        "text": "Consulta el tiempo jugado en la ficha."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Revisa las sesiones y cuándo jugaste por última vez."
+        "text": "Revisa tus sesiones y la última partida."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Abre el historial desde el editor del juego."
+        "text": "Abre el historial desde los ajustes del juego."
       },
       {
         "start": 14,
@@ -420,7 +420,7 @@
         "at": 6
       },
       {
-        "scene": "activity",
+        "scene": "editor",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
@@ -453,7 +453,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "También puedes elegir bandeja o salvapantallas."
+        "text": "Elige el comportamiento al cerrar la aplicación."
       },
       {
         "start": 10,
@@ -515,17 +515,17 @@
       {
         "start": 6,
         "end": 10,
-        "text": "El AppImage incluye Python, Qt y SDL2."
+        "text": "Busca actualizaciones desde los ajustes globales."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Busca actualizaciones desde los ajustes globales."
+        "text": "Tu biblioteca y tus ajustes se guardan en tu perfil."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "La biblioteca y tus ajustes se conservan al actualizar."
+        "text": "Elige Lista o Grid para volver a tu colección."
       }
     ],
     "decoded": true,
@@ -550,7 +550,7 @@
         "at": 10
       },
       {
-        "scene": "list",
+        "scene": "grid",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -577,7 +577,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "Configura IGDB para obtener fondos."
+        "text": "Configura IGDB para buscar fondos."
       },
       {
         "start": 10,
@@ -587,7 +587,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "También puedes usar imágenes locales o una URL."
+        "text": "Usa también imágenes locales o una URL."
       }
     ],
     "decoded": true,
@@ -634,22 +634,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Tus juegos, reunidos en una biblioteca para Linux."
+        "text": "Tus juegos importados y locales, en una sola biblioteca."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Steam, Faugus, Heroic y juegos locales."
+        "text": "Reúne juegos de Steam, Faugus, Heroic y RecompLauncher."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Elige cómo recorrer tu colección."
+        "text": "Explora tu colección en Lista o Grid."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Mando, teclado o ratón. Tú eliges."
+        "text": "Navega con mando, teclado o ratón."
       }
     ],
     "decoded": true,
@@ -668,13 +668,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -697,12 +697,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Importa Steam, Faugus y Heroic desde Ajustes."
+        "text": "Importa Steam, Faugus, Heroic y RecompLauncher."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Añade scripts .sh y AppImages locales."
+        "text": "Añade juegos locales y accesos directos."
       },
       {
         "start": 10,
@@ -770,12 +770,12 @@
       {
         "start": 10,
         "end": 14,
-        "text": "Recorre Grid por páginas; el tamaño es configurable."
+        "text": "Ajusta el tamaño de página de Grid."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Navega por selección o salta por inicial."
+        "text": "Navega por la colección o salta por inicial."
       }
     ],
     "decoded": true,
@@ -810,7 +810,7 @@
   },
   {
     "clip": "04-apariencias",
-    "title": "Cuatro formas de explorar",
+    "title": "Dos modos para explorar",
     "language": "es",
     "aspect": "vertical",
     "width": 1080,
@@ -823,22 +823,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Lista: una rueda de logos y la ficha del juego."
+        "text": "Lista: una rueda de juegos junto a la ficha."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Grid: carátulas ordenadas y ficha lateral."
+        "text": "Grid: explora las carátulas con la ficha lateral."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Carousel: selección central y navegación circular."
+        "text": "Coloca la rueda arriba, abajo o a un lado."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Sense: una fila compacta sobre el fondo del juego."
+        "text": "Ajusta el fondo y la presentación."
       }
     ],
     "decoded": true,
@@ -857,13 +857,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "appearance",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "background",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -886,12 +886,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Edita la ficha y la sinopsis en el panel lateral."
+        "text": "Edita los datos y la sinopsis de cada juego."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Elige carátulas, logos y fondos para cada juego."
+        "text": "Elige carátulas, logos y fondos."
       },
       {
         "start": 10,
@@ -901,7 +901,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "Configura fondos, divisiones y oscurecimiento."
+        "text": "Configura el fondo y su intensidad."
       }
     ],
     "decoded": true,
@@ -949,7 +949,7 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Elige español o inglés y tu tipo de mando."
+        "text": "Elige el idioma y el tipo de mando."
       },
       {
         "start": 6,
@@ -964,7 +964,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "Cambia de apariencia y abre los ajustes con atajos."
+        "text": "Cambia de vista y abre ajustes con atajos."
       }
     ],
     "decoded": true,
@@ -1012,17 +1012,17 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Consulta el tiempo jugado en la ficha de cada juego."
+        "text": "Consulta el tiempo jugado en la ficha."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Revisa las sesiones y cuándo jugaste por última vez."
+        "text": "Revisa tus sesiones y la última partida."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Abre el historial desde el editor del juego."
+        "text": "Abre el historial desde los ajustes del juego."
       },
       {
         "start": 14,
@@ -1046,7 +1046,7 @@
         "at": 6
       },
       {
-        "scene": "activity",
+        "scene": "editor",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
@@ -1080,7 +1080,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "También puedes elegir bandeja o salvapantallas."
+        "text": "Elige el comportamiento al cerrar la aplicación."
       },
       {
         "start": 10,
@@ -1143,17 +1143,17 @@
       {
         "start": 6,
         "end": 10,
-        "text": "El AppImage incluye Python, Qt y SDL2."
+        "text": "Busca actualizaciones desde los ajustes globales."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Busca actualizaciones desde los ajustes globales."
+        "text": "Tu biblioteca y tus ajustes se guardan en tu perfil."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "La biblioteca y tus ajustes se conservan al actualizar."
+        "text": "Elige Lista o Grid para volver a tu colección."
       }
     ],
     "decoded": true,
@@ -1178,7 +1178,7 @@
         "at": 10
       },
       {
-        "scene": "list",
+        "scene": "grid",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -1206,7 +1206,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "Configura IGDB para obtener fondos."
+        "text": "Configura IGDB para buscar fondos."
       },
       {
         "start": 10,
@@ -1216,7 +1216,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "También puedes usar imágenes locales o una URL."
+        "text": "Usa también imágenes locales o una URL."
       }
     ],
     "decoded": true,
@@ -1264,22 +1264,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Bring your games together in one library for Linux."
+        "text": "Imported and local games, together in one library."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Steam, Faugus, Heroic and local games."
+        "text": "Bring games from Steam, Faugus, Heroic and RecompLauncher together."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Choose how you browse your collection."
+        "text": "Browse your collection in List or Grid."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Gamepad, keyboard or mouse. Your choice."
+        "text": "Navigate with a controller, keyboard or mouse."
       }
     ],
     "decoded": true,
@@ -1298,13 +1298,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -1326,12 +1326,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Import Steam, Faugus and Heroic from Settings."
+        "text": "Import games from Steam, Faugus, Heroic and RecompLauncher."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Add local .sh scripts and AppImages."
+        "text": "Add local games and shortcuts."
       },
       {
         "start": 10,
@@ -1398,12 +1398,12 @@
       {
         "start": 10,
         "end": 14,
-        "text": "Browse Grid by pages, with a configurable page size."
+        "text": "Adjust the Grid page size."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Move through games or jump by initial."
+        "text": "Browse the collection or jump by initial."
       }
     ],
     "decoded": true,
@@ -1437,7 +1437,7 @@
   },
   {
     "clip": "04-apariencias",
-    "title": "Four ways to browse",
+    "title": "Two ways to browse",
     "language": "en",
     "aspect": "horizontal",
     "width": 1920,
@@ -1450,22 +1450,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "List: a logo wheel alongside the game details."
+        "text": "List: a game wheel alongside the details."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Grid: organized covers with details on the side."
+        "text": "Grid: browse covers with details on the side."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Carousel: centered selection and circular navigation."
+        "text": "Place the wheel at the top, bottom or either side."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Sense: a compact row over the game background."
+        "text": "Adjust the background and presentation."
       }
     ],
     "decoded": true,
@@ -1484,13 +1484,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "appearance",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "background",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -1512,12 +1512,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Edit game details and the synopsis in the side panel."
+        "text": "Edit each game’s details and synopsis."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Choose covers, logos and backgrounds for each game."
+        "text": "Choose covers, logos and backgrounds."
       },
       {
         "start": 10,
@@ -1527,7 +1527,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "Configure backgrounds, splits and dimming."
+        "text": "Configure the background and its intensity."
       }
     ],
     "decoded": true,
@@ -1574,22 +1574,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Choose Spanish or English and your gamepad type."
+        "text": "Choose the interface language and controller type."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Type with the built-in gamepad keyboard."
+        "text": "Type with the built-in controller keyboard."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Browse with a gamepad, keyboard or mouse."
+        "text": "Browse with a controller, keyboard or mouse."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Use shortcuts to switch layouts and open settings."
+        "text": "Switch views and open settings with shortcuts."
       }
     ],
     "decoded": true,
@@ -1636,7 +1636,7 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Check playtime in each game’s details."
+        "text": "Check playtime in the game details."
       },
       {
         "start": 6,
@@ -1646,7 +1646,7 @@
       {
         "start": 10,
         "end": 14,
-        "text": "Open the history from the game editor."
+        "text": "Open the history from a game’s settings."
       },
       {
         "start": 14,
@@ -1670,7 +1670,7 @@
         "at": 6
       },
       {
-        "scene": "activity",
+        "scene": "editor",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
@@ -1703,7 +1703,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "You can also choose the tray or screensaver."
+        "text": "Choose what happens when you close the app."
       },
       {
         "start": 10,
@@ -1765,17 +1765,17 @@
       {
         "start": 6,
         "end": 10,
-        "text": "The AppImage includes Python, Qt and SDL2."
+        "text": "Check for updates in global settings."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Check for updates in global settings."
+        "text": "Your library and settings stay in your user profile."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Your library and settings are preserved when updating."
+        "text": "Choose List or Grid to return to your collection."
       }
     ],
     "decoded": true,
@@ -1800,7 +1800,7 @@
         "at": 10
       },
       {
-        "scene": "list",
+        "scene": "grid",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -1827,7 +1827,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "Configure IGDB to retrieve backgrounds."
+        "text": "Set up IGDB to search for backgrounds."
       },
       {
         "start": 10,
@@ -1884,22 +1884,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Bring your games together in one library for Linux."
+        "text": "Imported and local games, together in one library."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Steam, Faugus, Heroic and local games."
+        "text": "Bring games from Steam, Faugus, Heroic and RecompLauncher together."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Choose how you browse your collection."
+        "text": "Browse your collection in List or Grid."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Gamepad, keyboard or mouse. Your choice."
+        "text": "Navigate with a controller, keyboard or mouse."
       }
     ],
     "decoded": true,
@@ -1918,13 +1918,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "list",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -1947,12 +1947,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Import Steam, Faugus and Heroic from Settings."
+        "text": "Import games from Steam, Faugus, Heroic and RecompLauncher."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Add local .sh scripts and AppImages."
+        "text": "Add local games and shortcuts."
       },
       {
         "start": 10,
@@ -2020,12 +2020,12 @@
       {
         "start": 10,
         "end": 14,
-        "text": "Browse Grid by pages, with a configurable page size."
+        "text": "Adjust the Grid page size."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Move through games or jump by initial."
+        "text": "Browse the collection or jump by initial."
       }
     ],
     "decoded": true,
@@ -2060,7 +2060,7 @@
   },
   {
     "clip": "04-apariencias",
-    "title": "Four ways to browse",
+    "title": "Two ways to browse",
     "language": "en",
     "aspect": "vertical",
     "width": 1080,
@@ -2073,22 +2073,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "List: a logo wheel alongside the game details."
+        "text": "List: a game wheel alongside the details."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Grid: organized covers with details on the side."
+        "text": "Grid: browse covers with details on the side."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Carousel: centered selection and circular navigation."
+        "text": "Place the wheel at the top, bottom or either side."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Sense: a compact row over the game background."
+        "text": "Adjust the background and presentation."
       }
     ],
     "decoded": true,
@@ -2107,13 +2107,13 @@
         "at": 6
       },
       {
-        "scene": "carousel",
+        "scene": "appearance",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
       },
       {
-        "scene": "sense",
+        "scene": "background",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -2136,12 +2136,12 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Edit game details and the synopsis in the side panel."
+        "text": "Edit each game’s details and synopsis."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Choose covers, logos and backgrounds for each game."
+        "text": "Choose covers, logos and backgrounds."
       },
       {
         "start": 10,
@@ -2151,7 +2151,7 @@
       {
         "start": 14,
         "end": 18,
-        "text": "Configure backgrounds, splits and dimming."
+        "text": "Configure the background and its intensity."
       }
     ],
     "decoded": true,
@@ -2199,22 +2199,22 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Choose Spanish or English and your gamepad type."
+        "text": "Choose the interface language and controller type."
       },
       {
         "start": 6,
         "end": 10,
-        "text": "Type with the built-in gamepad keyboard."
+        "text": "Type with the built-in controller keyboard."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Browse with a gamepad, keyboard or mouse."
+        "text": "Browse with a controller, keyboard or mouse."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Use shortcuts to switch layouts and open settings."
+        "text": "Switch views and open settings with shortcuts."
       }
     ],
     "decoded": true,
@@ -2262,7 +2262,7 @@
       {
         "start": 2,
         "end": 6,
-        "text": "Check playtime in each game’s details."
+        "text": "Check playtime in the game details."
       },
       {
         "start": 6,
@@ -2272,7 +2272,7 @@
       {
         "start": 10,
         "end": 14,
-        "text": "Open the history from the game editor."
+        "text": "Open the history from a game’s settings."
       },
       {
         "start": 14,
@@ -2296,7 +2296,7 @@
         "at": 6
       },
       {
-        "scene": "activity",
+        "scene": "editor",
         "sourceStart": 0,
         "duration": 4,
         "at": 10
@@ -2330,7 +2330,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "You can also choose the tray or screensaver."
+        "text": "Choose what happens when you close the app."
       },
       {
         "start": 10,
@@ -2393,17 +2393,17 @@
       {
         "start": 6,
         "end": 10,
-        "text": "The AppImage includes Python, Qt and SDL2."
+        "text": "Check for updates in global settings."
       },
       {
         "start": 10,
         "end": 14,
-        "text": "Check for updates in global settings."
+        "text": "Your library and settings stay in your user profile."
       },
       {
         "start": 14,
         "end": 18,
-        "text": "Your library and settings are preserved when updating."
+        "text": "Choose List or Grid to return to your collection."
       }
     ],
     "decoded": true,
@@ -2428,7 +2428,7 @@
         "at": 10
       },
       {
-        "scene": "list",
+        "scene": "grid",
         "sourceStart": 0,
         "duration": 4,
         "at": 14
@@ -2456,7 +2456,7 @@
       {
         "start": 6,
         "end": 10,
-        "text": "Configure IGDB to retrieve backgrounds."
+        "text": "Set up IGDB to search for backgrounds."
       },
       {
         "start": 10,

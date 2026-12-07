@@ -1,10 +1,10 @@
 1
 00:00:02,000 --> 00:00:06,000
-Importa Steam, Faugus y Heroic desde Ajustes.
+Importa Steam, Faugus, Heroic y RecompLauncher.
 
 2
 00:00:06,000 --> 00:00:10,000
-Añade scripts .sh y AppImages locales.
+Añade juegos locales y accesos directos.
 
 3
 00:00:10,000 --> 00:00:14,000

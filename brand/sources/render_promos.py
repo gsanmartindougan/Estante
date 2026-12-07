@@ -1,8 +1,4 @@
-"""Reproducible silent bilingual promos, native FilmCraft caption projects and SRT.
-
-The clean master contains the montage/layout. FilmCraft captions stay editable.
-Raw UI shots and this plan retain the original cuts. Final caption burn: FFmpeg.
-"""
+"""Render silent bilingual promos from current Estante release screenshots."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -64,6 +60,18 @@ def native_project(master,project,caption_path,lang):
     relative(p);project.write_text(json.dumps(p,ensure_ascii=False,separators=(',',':')))
     return str(project.relative_to(BRAND))
 
+def sync_existing_project(project,master,captions,lang):
+    data=json.loads(project.read_text())
+    sequence=next(item['kind']['Sequence'] for item in data['project']['items'].values() if 'Sequence' in item.get('kind',{}))
+    track=next(track for track in sequence['caption_tracks'] if track['name']==lang)
+    assert len(track['captions'])==len(captions)
+    for existing,current in zip(track['captions'],captions):existing['text']=current['text']
+    media=next(item['kind']['Media'] for item in data['project']['items'].values() if 'Media' in item.get('kind',{}))
+    media['info']['file_size']=master.stat().st_size
+    media['identity']['size']=master.stat().st_size
+    project.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
+    return str(project.relative_to(BRAND))
+
 def render_one(spec):
     clip,title,shots,lang,aspect=spec
     out=BASE/lang/aspect;out.mkdir(parents=True,exist_ok=True)
@@ -115,7 +123,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     enc=['-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-threads','2','-an','-movflags','+faststart','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709']
     args+=['-filter_complex_threads','2','-filter_complex',';'.join(filters),'-map','[master]',*enc,str(master),'-map','[final]',*enc,str(final)]
     call(args)
-    native=native_project(master,project_dir/(clip+'.fcproj'),srt,lang)
+    project=project_dir/(clip+'.fcproj')
+    if FILM.is_file():native=native_project(master,project,srt,lang)
+    elif project.is_file():native=sync_existing_project(project,master,caplist,lang)
+    else:native=None
     call(['ffmpeg','-v','error','-i',final,'-f','null','-'])
     data=json.loads(call(['ffprobe','-v','error','-show_streams','-show_format','-of','json',final]).stdout)
     stream=data['streams'][0];assert (stream['width'],stream['height'])==(width,height)

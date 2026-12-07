@@ -11,12 +11,12 @@
       "id": "01-presentacion",
       "language": "es",
       "title": "Una biblioteca para tus juegos de Linux.",
-      "characters": 567,
+      "characters": 592,
       "media": "imagen.png",
       "kind": "image",
       "dimensions": [
-        1600,
-        1320
+        1920,
+        1080
       ],
       "status": "ready_for_user_review",
       "folder": "es/01-presentacion"
@@ -24,8 +24,8 @@
     {
       "id": "02-apariencias",
       "language": "es",
-      "title": "Cuatro apariencias para una misma colección.",
-      "characters": 524,
+      "title": "Dos formas de recorrer la misma colección.",
+      "characters": 440,
       "media": "video.mp4",
       "kind": "video",
       "dimensions": [
@@ -39,7 +39,7 @@
       "id": "03-origenes",
       "language": "es",
       "title": "Tu colección puede venir de varios sitios.",
-      "characters": 526,
+      "characters": 494,
       "media": "imagen.png",
       "kind": "image",
       "dimensions": [
@@ -53,12 +53,12 @@
       "id": "01-presentacion",
       "language": "en",
       "title": "A library for your Linux games.",
-      "characters": 528,
+      "characters": 535,
       "media": "imagen.png",
       "kind": "image",
       "dimensions": [
-        1600,
-        1320
+        1920,
+        1080
       ],
       "status": "ready_for_user_review",
       "folder": "en/01-presentacion"
@@ -66,8 +66,8 @@
     {
       "id": "02-apariencias",
       "language": "en",
-      "title": "Four layouts for the same collection.",
-      "characters": 480,
+      "title": "Two ways to browse the same collection.",
+      "characters": 380,
       "media": "video.mp4",
       "kind": "video",
       "dimensions": [
@@ -81,7 +81,7 @@
       "id": "03-origenes",
       "language": "en",
       "title": "Your collection can come from different places.",
-      "characters": 505,
+      "characters": 456,
       "media": "imagen.png",
       "kind": "image",
       "dimensions": [

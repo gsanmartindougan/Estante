@@ -174,6 +174,7 @@ def make():
     text(p,'Tu biblioteca. Tu próxima partida.',272,180,27,C['muted'])
     run(commands)
     for (name,*_), fid in zip(FRAMES,ids):
+        if name == '04-producto': continue  # Keep the real Release screenshot exports out of this FigCraft proposal.
         for fmt in ['png','svg']:
             subprocess.run([CLI,'export',str(OUT),'--node',str(fid),'--format',fmt,'-o',str(DEST/'exports'/f'{name}.{fmt}')],check=True)
     subprocess.run([CLI,'info',str(OUT),'--json'],check=True,stdout=open(DEST/'sources/figcraft-info.json','w'))

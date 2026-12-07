@@ -37,6 +37,56 @@ Estante no instala UMU Launcher automáticamente.
 Los formatos de biblioteca y ajustes existentes siguen en
 `$XDG_DATA_HOME/estante` (normalmente `~/.local/share/estante`).
 
+## Capturas y vídeos de la aplicación
+
+Estas son capturas de la compilación Release actual con juegos de la biblioteca real. Las vistas principales están en español; los paneles de ajustes que se indican como tales están en inglés.
+
+### Vistas de la biblioteca
+
+| Grid | Lista |
+|:---:|:---:|
+| ![Vista Grid de Estante](brand/es/exports/04-producto.png) | ![Vista Lista de Estante](brand/originals/estante-list-default.png) |
+
+### Posiciones de la rueda en Lista
+
+| Arriba | Izquierda | Derecha | Abajo |
+|:---:|:---:|:---:|:---:|
+| ![Rueda arriba](brand/promo/media/es/carousel.png) | ![Rueda a la izquierda](brand/promo/media/es/controls.png) | ![Rueda a la derecha](brand/promo/media/es/keyboard.png) | ![Rueda abajo](brand/promo/media/es/playing.png) |
+
+### Ajustes de la aplicación
+
+Las capturas de ajustes están en inglés, tal como se muestran en la galería.
+
+| Lista | Fondo y hero | Categorías | Importación |
+|:---:|:---:|:---:|:---:|
+| ![Ajustes de Lista](brand/promo/media/en/appearance.png) | ![Ajustes de fondo](brand/promo/media/en/background.png) | ![Gestión de categorías](brand/promo/media/en/categories.png) | ![Importación y scraping](brand/promo/media/en/imports.png) |
+
+### Vídeos promocionales
+
+Cada vídeo dura 20 segundos e incluye subtítulos integrados. Son montajes de capturas reales de la aplicación, no grabaciones de interacciones. Pulsa una miniatura para abrir el MP4.
+
+| Español | English |
+|:---:|:---:|
+| [![Vídeo en español: dos modos](brand/promo/es/horizontal/04-apariencias.jpg)](brand/promo/es/horizontal/04-apariencias.mp4) | [![Video in English: two views](brand/promo/en/horizontal/04-apariencias.jpg)](brand/promo/en/horizontal/04-apariencias.mp4) |
+
+<details>
+<summary>Ver los 40 vídeos: 10 temas, dos idiomas y dos formatos</summary>
+
+| Tema | ES · horizontal | ES · vertical | EN · horizontal | EN · vertical |
+|---|---|---|---|---|
+| Presentación | [MP4](brand/promo/es/horizontal/01-estante.mp4) | [MP4](brand/promo/es/vertical/01-estante.mp4) | [MP4](brand/promo/en/horizontal/01-estante.mp4) | [MP4](brand/promo/en/vertical/01-estante.mp4) |
+| Reúne tus juegos | [MP4](brand/promo/es/horizontal/02-biblioteca.mp4) | [MP4](brand/promo/es/vertical/02-biblioteca.mp4) | [MP4](brand/promo/en/horizontal/02-biblioteca.mp4) | [MP4](brand/promo/en/vertical/02-biblioteca.mp4) |
+| Organización | [MP4](brand/promo/es/horizontal/03-organiza.mp4) | [MP4](brand/promo/es/vertical/03-organiza.mp4) | [MP4](brand/promo/en/horizontal/03-organiza.mp4) | [MP4](brand/promo/en/vertical/03-organiza.mp4) |
+| Dos modos para explorar | [MP4](brand/promo/es/horizontal/04-apariencias.mp4) | [MP4](brand/promo/es/vertical/04-apariencias.mp4) | [MP4](brand/promo/en/horizontal/04-apariencias.mp4) | [MP4](brand/promo/en/vertical/04-apariencias.mp4) |
+| Personalización | [MP4](brand/promo/es/horizontal/05-personaliza.mp4) | [MP4](brand/promo/es/vertical/05-personaliza.mp4) | [MP4](brand/promo/en/horizontal/05-personaliza.mp4) | [MP4](brand/promo/en/vertical/05-personaliza.mp4) |
+| Controles | [MP4](brand/promo/es/horizontal/06-controles.mp4) | [MP4](brand/promo/es/vertical/06-controles.mp4) | [MP4](brand/promo/en/horizontal/06-controles.mp4) | [MP4](brand/promo/en/vertical/06-controles.mp4) |
+| Actividad | [MP4](brand/promo/es/horizontal/07-actividad.mp4) | [MP4](brand/promo/es/vertical/07-actividad.mp4) | [MP4](brand/promo/en/horizontal/07-actividad.mp4) | [MP4](brand/promo/en/vertical/07-actividad.mp4) |
+| Durante y entre partidas | [MP4](brand/promo/es/horizontal/08-mientras-juegas.mp4) | [MP4](brand/promo/es/vertical/08-mientras-juegas.mp4) | [MP4](brand/promo/en/horizontal/08-mientras-juegas.mp4) | [MP4](brand/promo/en/vertical/08-mientras-juegas.mp4) |
+| Instalación y actualizaciones | [MP4](brand/promo/es/horizontal/09-instala-actualiza.mp4) | [MP4](brand/promo/es/vertical/09-instala-actualiza.mp4) | [MP4](brand/promo/en/horizontal/09-instala-actualiza.mp4) | [MP4](brand/promo/en/vertical/09-instala-actualiza.mp4) |
+| Arte y fichas de juego | [MP4](brand/promo/es/horizontal/10-imagenes-fichas.mp4) | [MP4](brand/promo/es/vertical/10-imagenes-fichas.mp4) | [MP4](brand/promo/en/horizontal/10-imagenes-fichas.mp4) | [MP4](brand/promo/en/vertical/10-imagenes-fichas.mp4) |
+
+</details>
+
 ## Ejecutar e instalar
 
 Desde el código fuente:
